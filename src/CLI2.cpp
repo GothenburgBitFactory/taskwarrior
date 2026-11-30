@@ -444,8 +444,11 @@ void CLI2::demotion() {
     replacement.push_back(a);
   }
 
-  if (changes && Context::getContext().config.getInteger("debug.parser") >= 2)
-    Context::getContext().debug(dump("CLI2::analyze demotion"));
+  if (changes) {
+    _args.swap(replacement);
+    if (Context::getContext().config.getInteger("debug.parser") >= 2)
+      Context::getContext().debug(dump("CLI2::analyze demotion"));
+  }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -483,15 +486,25 @@ void CLI2::analyze() {
 void CLI2::addFilter(const std::string& arg) {
   if (arg.length()) {
     std::vector<std::string> filter;
-    filter.push_back("(");
-
+    bool hasFilterTerms = false;
     std::string lexeme;
+    std::string canonical;
     Lexer::Type type;
     Lexer lex(arg);
 
-    while (lex.token(lexeme, type)) filter.push_back(lexeme);
+    while (lex.token(lexeme, type)) {
+      filter.push_back(lexeme);
+      if (!hasFilterTerms) {
+        hasFilterTerms = type != Lexer::Type::pair ||
+                         !canonicalize(canonical, "pseudo", A2(lexeme, type).attribute("name"));
+      }
+    }
 
-    filter.push_back(")");
+    // A limit-only setting would leave empty parentheses after demotion.
+    if (hasFilterTerms) {
+      filter.insert(filter.begin(), "(");
+      filter.push_back(")");
+    }
     add(filter);
     analyze();
   }
