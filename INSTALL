@@ -1,6 +1,7 @@
 # Installation Instructions
 
 Please follow the instructions below to build and install Taskwarrior from source.
+On x86_64 Linux you can instead use a pre-built binary, see "Static Linux binary" below.
 
 # Dependencies
 
@@ -48,6 +49,32 @@ These commands are explained below:
   5. Installs the program, documentation and other data files.
 
   6. Removes the temporary directory.
+
+# Static Linux binary
+
+Releases include `task-X.Y.Z-linux-x86_64-static.tar.gz` for x86_64 Linux.
+It is built against musl libc, so it runs on any distribution without installing anything else.
+It contains what `cmake --install` installs (the `task` executable, manual pages, themes, holiday files and shell completions), so unpack it like an installation prefix, for example under `~/.local`:
+
+```shell
+mkdir -p ~/.local
+tar -xzf task-X.Y.Z-linux-x86_64-static.tar.gz -C ~/.local --strip-components=1
+```
+
+or for all users:
+
+```shell
+sudo tar -xzf task-X.Y.Z-linux-x86_64-static.tar.gz -C /usr/local --strip-components=1
+```
+
+Make sure `~/.local/bin` is in your `PATH`, and `~/.local/share/man` in your `MANPATH` if `man task` does not find the manual.
+Taskwarrior finds its theme and holiday files relative to the executable, so any prefix works as long as `bin/task` and `share/doc/task/rc` keep their places relative to each other.
+The executable on its own, copied somewhere else, does not run, because it needs `default.theme`.
+
+To verify the download, run `sha256sum -c` on the `.sha256` file next to it.
+To uninstall, delete the files listed by `tar -tzf`, without the leading directory name.
+
+Names, for `task sync`, are looked up by musl's resolver, which reads `/etc/hosts` and DNS, but does not use glibc's name service plugins, such as the ones for mDNS (`.local` names).
 
 # Build and configurations options
 

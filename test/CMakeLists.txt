@@ -143,6 +143,7 @@ set (pythonTests
   ids.test.py
   import.test.py
   import-v2.test.py
+  include.relocated.test.py
   info.test.py
   iterative.test.py
   limit.test.py

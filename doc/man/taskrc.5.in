@@ -156,6 +156,13 @@ statement:
 By using include files you can divide your main configuration file into several
 ones containing just the relevant configuration data like colors, etc.
 
+A file name that is not an absolute path is looked for in the current directory,
+then in the directory of the file doing the including, and then in the directory
+where the standard files distributed with Taskwarrior (like default.theme) were
+installed. On Linux, files are also looked for relative to the executable: if
+task is in /some/where/bin, then /some/where/share/doc/task/rc is searched too.
+This lets an install tree that was moved to another location keep working.
+
 There are three excellent uses of includes in your .taskrc, shown here:
 
 .nf

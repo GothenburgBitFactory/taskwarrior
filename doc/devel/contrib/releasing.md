@@ -24,7 +24,9 @@ To release Taskwarrior, follow this process:
   - Publish the release
   - The `static-linux-binary` workflow then builds a static x86_64 Linux binary and attaches it
     (with its `.sha256`) to the release. Check that the assets appear; if the job failed, fix the
-    cause and re-run it with "Re-run jobs" (assets are uploaded with `--clobber`).
+    cause and re-run it with "Re-run jobs" (assets are uploaded with `--clobber`). It refuses to
+    attach a binary whose version differs from the tag, so the version in `CMakeLists.txt` must
+    have been updated before tagging.
 - Update https://github.com/GothenburgBitFactory/tw.org
   - Run `bin/tw-release vX.Y.Z` in that repository.
     It downloads the tarball from the published GitHub release and updates the relevant files accordingly
