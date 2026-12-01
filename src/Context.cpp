@@ -45,6 +45,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <climits>
 #include <iomanip>
 #include <iostream>
 #include <regex>
@@ -422,6 +423,37 @@ std::string configurationDefaults =
     "report.timesheet.context=0\n"
     "\n";
 
+////////////////////////////////////////////////////////////////////////////////
+// Directories searched, after the current directory and the directory of the
+// including file, for a file named by an 'include' entry, such as default.theme.
+//
+// The directory configured at build time comes first. On Linux the same
+// directory is also tried relative to the executable (<prefix>/bin/task finds
+// <prefix>/share/doc/task/rc), so that an install tree unpacked somewhere other
+// than the prefix it was built for, such as a release tarball extracted under
+// $HOME/.local, still finds its themes.
+std::vector<std::string> rcSearchPaths() {
+  std::vector<std::string> paths{TASK_RCDIR};
+
+#ifdef __linux__
+  char exe[PATH_MAX];
+  ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe));
+  if (len > 0 && static_cast<size_t>(len) < sizeof(exe)) {
+    // <prefix>/bin/task: the prefix ends at the '/' before "bin".
+    std::string path(exe, len);
+    auto name = path.rfind('/');
+    auto bin =
+        (name == std::string::npos || name == 0) ? std::string::npos : path.rfind('/', name - 1);
+    if (bin != std::string::npos) {
+      std::string relocated = path.substr(0, bin) + "/" TASK_RCDIR_RELATIVE;
+      if (relocated != TASK_RCDIR) paths.push_back(relocated);
+    }
+  }
+#endif
+
+  return paths;
+}
+
 // Supported modifiers, synonyms on the same line.
 static const char* modifierNames[] = {
     "before",     "under", "below",    "after", "over", "above", "by",       "none",
@@ -465,7 +497,7 @@ int Context::initialize(int argc, const char** argv) {
   }
 #endif
 
-  std::vector<std::string> searchPaths{TASK_RCDIR};
+  std::vector<std::string> searchPaths = rcSearchPaths();
 
   try {
     ////////////////////////////////////////////////////////////////////////////
@@ -1193,7 +1225,7 @@ void Context::createDefaultConfig() {
       throw format("Could not write to '{1}'.", rc_file._data);
 
     // Load it so that it takes effect for this run.
-    config.load(rc_file._data, 1, {TASK_RCDIR});
+    config.load(rc_file._data, 1, rcSearchPaths());
   }
 }
 

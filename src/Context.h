@@ -38,8 +38,13 @@
 #include <Timer.h>
 
 #include <set>
+#include <string>
+#include <vector>
 
 class CurrentTask;
+
+// Directories searched for files named by 'include' entries in configuration files.
+std::vector<std::string> rcSearchPaths();
 
 class Context {
  public:

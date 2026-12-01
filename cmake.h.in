@@ -16,6 +16,7 @@
 
 /* Installation details */
 #define TASK_RCDIR "${CMAKE_INSTALL_PREFIX}/${TASK_RCDIR}"
+#define TASK_RCDIR_RELATIVE "${TASK_RCDIR}"
 
 /* git information */
 #cmakedefine HAVE_COMMIT

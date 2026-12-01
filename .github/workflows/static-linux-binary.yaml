@@ -7,9 +7,15 @@ on:
     types: [published]
   workflow_dispatch:
   pull_request:
+    # Besides its own files, changes that can break a static build, so that this
+    # is found in a pull request rather than when making a release.
     paths:
       - .github/workflows/static-linux-binary.yaml
       - .github/scripts/build-static-linux.sh
+      - CMakeLists.txt
+      - "**/CMakeLists.txt"
+      - Cargo.toml
+      - Cargo.lock
 
 permissions:
   contents: read
@@ -18,8 +24,11 @@ jobs:
   build:
     name: Static x86_64 Linux binary
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write # to attach the tarball to the release
+    env:
+      DIST: build-static-linux/dist
     steps:
       - name: Check out this repository
         uses: actions/checkout@v7
@@ -33,26 +42,63 @@ jobs:
             -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
             rust:alpine sh .github/scripts/build-static-linux.sh
 
-      # Run it on the (glibc) runner, which is not the environment it was built in.
+      # Run it on the (glibc) runner, which is not where it was built, and from a
+      # prefix other than the one it was built for (/usr/local), as a user
+      # unpacking it under $HOME/.local would.
       - name: Smoke test
         run: |
           set -eu
-          archive=$(ls dist/task-*-linux-x86_64-static.tar.gz)
-          name=$(basename "$archive" .tar.gz)
-          (cd dist && sha256sum -c "$name.tar.gz.sha256")
+          cd "$DIST"
+          archive=$(ls task-*-linux-x86_64-static.tar.gz)
+          sha256sum -c "$archive.sha256"
 
-          sudo tar -C /usr/local --strip-components=1 -xzf "$archive" "$name/bin" "$name/share"
-          file /usr/local/bin/task | tee /dev/stderr | grep -q 'statically linked'
+          prefix="$RUNNER_TEMP/prefix"
+          mkdir "$prefix"
+          tar -C "$prefix" --strip-components=1 -xzf "$archive"
+          task="$prefix/bin/task"
 
+          file "$task" | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'
+          for f in \
+              share/man/man1/task.1 \
+              share/man/man5/taskrc.5 \
+              share/doc/task/rc/default.theme \
+              share/doc/task/rc/dark-256.theme \
+              share/doc/task/rc/holidays.en-US.rc \
+              share/bash-completion/completions/task \
+              share/zsh/site-functions/_task; do
+            test -f "$prefix/$f" || { echo "missing from the tarball: $f" >&2; exit 1; }
+          done
+
+          # default.theme is included by the built-in defaults; the other two by this rc file.
           export TASKRC="$RUNNER_TEMP/taskrc" TASKDATA="$RUNNER_TEMP/taskdata"
           mkdir "$TASKDATA"
-          echo "data.location=$TASKDATA" > "$TASKRC"
-          task rc.confirmation=no add smoke test
-          task export | grep -q 'smoke test'
+          printf 'data.location=%s\ninclude dark-256.theme\ninclude holidays.en-US.rc\n' "$TASKDATA" > "$TASKRC"
+          "$task" rc.confirmation=no add smoke test
+          "$task" export | grep -q 'smoke test'
+
+      # Releases get it as an asset; anything else keeps it for a few days, so
+      # that a pull request's tarball can be downloaded and tried.
+      - name: Keep the tarball
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-linux-binary
+          path: ${{ env.DIST }}
+          retention-days: 7
 
       - name: Attach to release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" dist/*.tar.gz dist/*.sha256 --clobber
+        run: |
+          set -eu
+          cd "$DIST"
+          version=$(ls task-*-linux-x86_64-static.tar.gz | sed -E 's/^task-(.*)-linux-x86_64-static\.tar\.gz$/\1/')
+          # Never attach a binary built as one version to the release of another.
+          case "$TAG" in
+            "v$version" | "v$version"-*) ;;
+            *) echo "::error::release $TAG does not match the built version $version"; exit 1 ;;
+          esac
+          gh release upload "$TAG" task-*-linux-x86_64-static.tar.gz task-*-linux-x86_64-static.tar.gz.sha256 --clobber
