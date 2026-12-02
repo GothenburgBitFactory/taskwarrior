@@ -500,7 +500,7 @@ void CLI2::addFilter(const std::string& arg) {
       }
     }
 
-    // A limit-only setting would leave empty parentheses after demotion.
+    // If there were any filter terms, wrap them in `( .. )`.
     if (hasFilterTerms) {
       filter.insert(filter.begin(), "(");
       filter.push_back(")");
