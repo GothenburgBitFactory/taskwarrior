@@ -41,6 +41,25 @@ class TestLimit(TestCase):
         """Executed before each test in the class"""
         self.t = Task()
 
+    def test_all_with_only_a_limit(self):
+        """A report limit also works without a task filter."""
+        self.t.config("verbose", "affected")
+        self.t("add one")
+        self.t("add two")
+        self.t("add three")
+
+        _, out, _ = self.t("all limit:1")
+        self.assertIn("3 tasks, 1 shown", out)
+
+        _, out, _ = self.t("rc.defaultheight=4 all limit:page")
+        self.assertIn("3 tasks, truncated to 2 lines", out)
+
+        _, out, _ = self.t("rc.report.all.filter=limit:2 all")
+        self.assertIn("3 tasks, 2 shown", out)
+
+        _, out, _ = self.t("rc.report.all.filter=limit:2 all limit:1")
+        self.assertIn("3 tasks, 1 shown", out)
+
     def test_limit(self):
         """Verify limit:N works"""
         self.t.config("verbose", "affected")
