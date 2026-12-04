@@ -54,21 +54,26 @@ class TestIncludeRelativeToExecutable(TestCase):
         self.prefix = tempfile.mkdtemp(prefix="task_prefix_")
         self.addCleanup(shutil.rmtree, self.prefix, ignore_errors=True)
 
-        bindir = os.path.join(self.prefix, "bin")
         rcdir = os.path.join(self.prefix, "share", "doc", "task", "rc")
-        os.makedirs(bindir)
         os.makedirs(rcdir)
         with open(os.path.join(rcdir, THEME), "w") as fh:
             fh.write("default.project=FromRelocatedTheme\n")
 
+        self.relocated = self.install_binary("bin")
+
+    def install_binary(self, dirname):
+        """Put the binary at <prefix>/<dirname>/task and return that path."""
+        os.makedirs(os.path.join(self.prefix, dirname))
+        path = os.path.join(self.prefix, dirname, "task")
+
         # The kernel reports the real path of the executable, which for a symlink
         # is the link's target, so hard link (or copy) the binary into the prefix.
-        self.relocated = os.path.join(bindir, "task")
         original = shutil.which(task_binary_location())
         try:
-            os.link(original, self.relocated)
+            os.link(original, path)
         except OSError:
-            shutil.copy2(original, self.relocated)
+            shutil.copy2(original, path)
+        return path
 
     def task_including_theme(self, taskw):
         """A Task using the given binary, whose taskrc includes the theme."""
@@ -94,6 +99,13 @@ class TestIncludeRelativeToExecutable(TestCase):
         t = self.task_including_theme(link)
         code, out, err = t("show default.project")
         self.assertIn("FromRelocatedTheme", out)
+
+    def test_executable_not_in_bin_does_not_find_include(self):
+        """Only <prefix>/bin/task is taken to be in an install tree"""
+        t = self.task_including_theme(self.install_binary("sbin"))
+        code, out, err = t.runError("show default.project")
+        self.assertIn("Could not find file", err)
+        self.assertIn(THEME, err)
 
     def test_binary_outside_install_tree_does_not_find_include(self):
         """Control: the same include fails when no install tree is next to the binary"""

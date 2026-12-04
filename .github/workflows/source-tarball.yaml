@@ -1,0 +1,67 @@
+## Build the source tarball, task-X.Y.Z.tar.gz, and attach it to GitHub releases.
+## It is made the way release-check.yaml makes it, to check that it builds.
+name: source-tarball
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/source-tarball.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Source tarball
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to attach the tarball to the release
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install uuid-dev
+        run: sudo apt-get update -y && sudo apt-get install -y uuid-dev
+
+      - name: Build the tarball
+        run: |
+          set -eu
+          cmake -S . -B build
+          cmake --build build --target package_source
+          ls -l build/task-*.tar.gz
+
+      # Releases get it as an asset; anything else keeps it for a few days, so
+      # that a pull request's tarball can be downloaded and looked at.
+      - name: Keep the tarball
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-tarball
+          path: build/task-*.tar.gz
+          retention-days: 7
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          cd build
+          set -- task-*.tar.gz
+          [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "::error::expected one tarball, found: $*"; exit 1; }
+          tarball=$1
+          version=${tarball#task-}
+          version=${version%.tar.gz}
+          # Never attach a tarball built as one version to the release of another.
+          case "$TAG" in
+            "v$version" | "v$version"-*) ;;
+            *) echo "::error::release $TAG does not match the built version $version"; exit 1 ;;
+          esac
+          gh release upload "$TAG" "$tarball" --clobber
