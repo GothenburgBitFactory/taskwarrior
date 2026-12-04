@@ -439,13 +439,13 @@ std::vector<std::string> rcSearchPaths() {
   char exe[PATH_MAX];
   ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe));
   if (len > 0 && static_cast<size_t>(len) < sizeof(exe)) {
-    // <prefix>/bin/task: the prefix ends at the '/' before "bin".
+    // Only <prefix>/bin/task is taken to be in an install tree: the directory
+    // of the executable must be named "bin", and the prefix is what precedes it.
     std::string path(exe, len);
-    auto name = path.rfind('/');
-    auto bin =
-        (name == std::string::npos || name == 0) ? std::string::npos : path.rfind('/', name - 1);
-    if (bin != std::string::npos) {
-      std::string relocated = path.substr(0, bin) + "/" TASK_RCDIR_RELATIVE;
+    std::string dir = path.substr(0, path.rfind('/'));
+    const std::string bin = "/bin";
+    if (dir.size() >= bin.size() && dir.compare(dir.size() - bin.size(), bin.size(), bin) == 0) {
+      std::string relocated = dir.substr(0, dir.size() - bin.size()) + "/" TASK_RCDIR_RELATIVE;
       if (relocated != TASK_RCDIR) paths.push_back(relocated);
     }
   }
