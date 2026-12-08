@@ -30,6 +30,7 @@
 #include <CLI2.h>
 #include <Command.h>
 
+#include <iosfwd>
 #include <string>
 
 class CmdContext : public Command {
