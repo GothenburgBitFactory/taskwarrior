@@ -94,7 +94,10 @@ int TEST_NAME(int, char**) {
   Datetime dt(1234526400);
   Datetime max(std::numeric_limits<time_t>::max());
   t.ok(checked_add_datetime(dt, 10).has_value(), "small delta");
-  t.ok(!checked_add_datetime(dt, 0x100000000).has_value(), "delta > 32bit");
+  if (sizeof(time_t) > 4)
+    t.ok(!checked_add_datetime(dt, static_cast<time_t>(0x100000000)).has_value(), "delta > 32bit");
+  else
+    t.skip("delta > 32bit");
   t.ok(!checked_add_datetime(max, 1).has_value(), "huge base time");
 
   return 0;
