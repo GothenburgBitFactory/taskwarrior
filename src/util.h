@@ -36,7 +36,7 @@
 #include <vector>
 #if defined(FREEBSD) || defined(OPENBSD)
 #include <uuid.h>
-#else
+#elif !defined(_WIN32)
 #include <uuid/uuid.h>
 #endif
 #include <Table.h>
@@ -44,7 +44,7 @@
 // util.cpp
 int confirm4(const std::string&);
 
-#ifndef HAVE_UUID_UNPARSE_LOWER
+#if !defined(HAVE_UUID_UNPARSE_LOWER) && !defined(_WIN32)
 void uuid_unparse_lower(uuid_t uu, char* out);
 #endif
 const std::string uuid();

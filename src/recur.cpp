@@ -33,7 +33,9 @@
 #include <Lexer.h>
 #include <feedback.h>
 #include <format.h>
+#ifndef _WIN32
 #include <pwd.h>
+#endif
 #include <recur.h>
 #include <stdlib.h>
 #include <sys/types.h>
