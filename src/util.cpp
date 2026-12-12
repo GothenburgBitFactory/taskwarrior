@@ -36,13 +36,20 @@
 #endif
 #include <Context.h>
 #include <Lexer.h>
+#ifndef _WIN32
 #include <pwd.h>
+#endif
 #include <signal.h>
 #include <stdlib.h>
+#ifndef _WIN32
 #include <sys/select.h>
+#endif
 #include <sys/time.h>
 #include <sys/types.h>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
+#include <taskchampion-cpp/lib.h>
 #include <unicode.h>
 #include <unistd.h>
 #include <utf8.h>
@@ -118,7 +125,9 @@ int confirm4(const std::string& question) {
 // representation is always lowercase anyway.
 // For the implementation details, refer to
 // https://svnweb.freebsd.org/base/head/sys/kern/kern_uuid.c
-#if defined(FREEBSD) || defined(OPENBSD)
+#if defined(_WIN32)
+const std::string uuid() { return static_cast<std::string>(tc::uuid_v4().to_string()); }
+#elif defined(FREEBSD) || defined(OPENBSD)
 const std::string uuid() {
   uuid_t id;
   uint32_t status;

@@ -36,7 +36,9 @@
 #include <Duration.h>
 #include <Lexer.h>
 #include <format.h>
+#ifndef _WIN32
 #include <pwd.h>
+#endif
 #include <sys/types.h>
 #include <time.h>
 #include <unicode.h>

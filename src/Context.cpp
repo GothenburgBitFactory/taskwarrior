@@ -55,7 +55,9 @@
 #include <commit.h>
 #endif
 
+#ifndef _WIN32
 #include <sys/ioctl.h>
+#endif
 
 #ifdef SOLARIS
 #include <sys/termios.h>
@@ -482,7 +484,7 @@ Context::~Context() {
 int Context::initialize(int argc, const char** argv) {
   timer_total.start();
   int rc = 0;
-  home_dir = getenv("HOME");
+  if (const char* home = getenv("HOME")) home_dir = home;
 
 #ifdef HAIKU
   // Haiku uses non-standard config file locations, and provides an API for them.
@@ -889,11 +891,13 @@ int Context::getWidth() {
 
   if (config.getBoolean("detection")) {
     if (terminal_width == 0 && terminal_height == 0) {
+#ifndef _WIN32
       unsigned short buff[4];
       if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &buff) != -1) {
         terminal_height = buff[0];
         terminal_width = buff[1];
       }
+#endif
     }
 
     if (terminal_width > 0) {
@@ -921,11 +925,13 @@ int Context::getHeight() {
 
   if (config.getBoolean("detection")) {
     if (terminal_width == 0 && terminal_height == 0) {
+#ifndef _WIN32
       unsigned short buff[4];
       if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &buff) != -1) {
         terminal_height = buff[0];
         terminal_width = buff[1];
       }
+#endif
     }
 
     height = terminal_height;
