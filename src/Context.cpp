@@ -55,7 +55,9 @@
 #include <commit.h>
 #endif
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <sys/ioctl.h>
 #endif
 
@@ -891,7 +893,13 @@ int Context::getWidth() {
 
   if (config.getBoolean("detection")) {
     if (terminal_width == 0 && terminal_height == 0) {
-#ifndef _WIN32
+#ifdef _WIN32
+      CONSOLE_SCREEN_BUFFER_INFO info;
+      if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info)) {
+        terminal_height = info.srWindow.Bottom - info.srWindow.Top + 1;
+        terminal_width = info.srWindow.Right - info.srWindow.Left + 1;
+      }
+#else
       unsigned short buff[4];
       if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &buff) != -1) {
         terminal_height = buff[0];
@@ -925,7 +933,13 @@ int Context::getHeight() {
 
   if (config.getBoolean("detection")) {
     if (terminal_width == 0 && terminal_height == 0) {
-#ifndef _WIN32
+#ifdef _WIN32
+      CONSOLE_SCREEN_BUFFER_INFO info;
+      if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info)) {
+        terminal_height = info.srWindow.Bottom - info.srWindow.Top + 1;
+        terminal_width = info.srWindow.Right - info.srWindow.Left + 1;
+      }
+#else
       unsigned short buff[4];
       if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &buff) != -1) {
         terminal_height = buff[0];
