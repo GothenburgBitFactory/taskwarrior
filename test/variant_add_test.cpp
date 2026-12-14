@@ -71,12 +71,12 @@ int TEST_NAME(int, char**) {
   // boolean + date     -> date
   Variant v04 = v0 + v4;
   t.is(v04.type(), Variant::type_date, "true + 1234567890 --> date");
-  t.is(v04.get_date(), "1234567891", "true + 1234567890 --> 1234567891");
+  t.is(v04.get_date(), 1234567891, "true + 1234567890 --> 1234567891");
 
   // boolean + duration -> duration
   Variant v05 = v0 + v5;
   t.is(v05.type(), Variant::type_duration, "true + 1200 --> duration");
-  t.is(v05.get_duration(), "1201", "true + 1200 --> 1201");
+  t.is(v05.get_duration(), 1201, "true + 1200 --> 1201");
 
   // integer + boolean  -> integer
   Variant v10 = v1 + v0;
