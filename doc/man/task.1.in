@@ -1133,14 +1133,14 @@ The 'list' report contains a filter of:
 
   Config Variable    Value
   -----------------  --------------
-  report.list.filter status:pending
+  report.list.filter +PENDING -WAITING
 .fi
 
 Taskwarrior puts parentheses around the command line filter before combining
 it with the report filter, so the example is really:
 
 .nf
-  task status:pending and ( project:Home or project:Garden ) list
+  task +PENDING -WAITING and ( project:Home or project:Garden ) list
 .fi
 
 No parentheses are needed here.  They are still needed when you mix 'and'
