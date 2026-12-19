@@ -189,6 +189,12 @@ void TDB2::modify(Task& task) {
 
   if (deferred_status) {
     tctask->set_status(statusFromString(deferred_status.value()), ops);
+  } else if (task.get("status") == "iterative" && !task.get_ref("iter").empty() &&
+             task.get_ref("iter") != original.get_ref("iter")) {
+    // TaskChampion validates the interval when setting iterative status. Keep the
+    // redundant status update out of the operations committed for undo and sync.
+    rust::Vec<tc::Operation> validation_ops;
+    tctask->set_status(tc::Status::Iterative, validation_ops);
   }
 
   replica()->commit_operations(std::move(ops));
