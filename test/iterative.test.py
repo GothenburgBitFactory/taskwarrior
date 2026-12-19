@@ -152,6 +152,33 @@ class TestIterativeTasks(TestCase):
         code, out, err = self.t("status.any: count")
         self.assertEqual(out.strip(), "1")
 
+    def test_modify_rejects_invalid_iter(self):
+        """An invalid replacement leaves the series usable."""
+        self.t("add iter:P1D iter_type:fixed due:tomorrow 'rent'")
+        code, out, err = self.t.runError("1 modify iter:garbage")
+        self.assertEqual(code, 2)
+        self.assertIn('Could not parse iteration value "garbage"', err)
+        self.assertEqual(self.t.export_one()["iter"], "P1D")
+
+        self.t("rc.confirmation:off 1 done")
+        successor = self.t.export_one("status:iterative")
+        self.assertEqual(successor["iter"], "P1D")
+        self.assertEqual(successor["iter_count"], 2)
+
+    def test_modify_iter_undo(self):
+        """Changing a waiting task's interval records only the accepted edit."""
+        self.t("add iter:P1D iter_type:fixed wait:tomorrow due:2wk 'rent'")
+        self.t("1 modify iter:P2D")
+        self.t.runError("1 modify iter:garbage")
+        task = self.t.export_one()
+        self.assertEqual(task["iter"], "P2D")
+        self.assertEqual(task["status"], "iterative")
+
+        code, out, err = self.t("undo", input="y\n")
+        self.assertIn("'iter'", out)
+        self.assertNotIn("'status'", out)
+        self.assertEqual(self.t.export_one()["iter"], "P1D")
+
     def test_clearing_iter_asks_for_confirmation(self):
         """Clearing `iter` prompts when confirmation is on."""
         self.t("add iter:weekly iter_type:fixed due:tomorrow 'rent'")
