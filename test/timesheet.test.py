@@ -84,7 +84,7 @@ class TestTimesheet(TestCase):
 
     def test_explicit_filter_skips_unstarted_tasks(self):
         """A broad filter must not give an unstarted task an epoch date."""
-        code, out, err = self.t("timesheet (status:pending or status:completed)")
+        code, out, err = self.t("timesheet status:pending or status:completed")
         self.assertIn("PS0", out)
         self.assertIn("C0", out)
         self.assertNotIn("P0", out)
