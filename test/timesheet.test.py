@@ -82,6 +82,13 @@ class TestTimesheet(TestCase):
         )
         self.assertRegex(out, expected)
 
+    def test_explicit_filter_skips_unstarted_tasks(self):
+        """A broad filter must not give an unstarted task an epoch date."""
+        code, out, err = self.t("timesheet (status:pending or status:completed)")
+        self.assertIn("PS0", out)
+        self.assertIn("C0", out)
+        self.assertNotIn("P0", out)
+
     def test_one_week(self):
         """One week of started and completed"""
         # This is the default filter, reduced from 4 weeks to 1.

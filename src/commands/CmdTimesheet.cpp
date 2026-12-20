@@ -103,11 +103,11 @@ int CmdTimesheet::execute(std::string& output) {
     if (task.getStatus() == Task::completed) {
       task.set("_key", task.get("end"));
       ++num_completed;
-    }
-
-    if (task.is_pending() && task.has("start")) {
+    } else if (task.is_pending() && task.has("start")) {
       task.set("_key", task.get("start"));
       ++num_started;
+    } else {
+      continue;
     }
 
     shown.push_back(task);
