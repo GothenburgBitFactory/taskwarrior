@@ -189,6 +189,24 @@ _task()
     esac
 
     COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+    # "-o nospace" leaves room for ":" or "." after a column, but a unique
+    # command or alias is a whole word, so end it with a space. A word that is
+    # both (e.g. "start") is listed twice, so it is not unique and gets none.
+    # Split with read (no globbing) and compare with "[ = ]", which stays
+    # exact under shopt nocasematch.
+    if [ ${#COMPREPLY[@]} -eq 1 ]
+    then
+        local word words
+        IFS=' ' read -r -a words <<< "$commands_aliases"
+        for word in "${words[@]}"
+        do
+            if [ "$word" = "${COMPREPLY[0]}" ]
+            then
+                COMPREPLY[0]+=" "
+                break
+            fi
+        done
+    fi
     return 0
 }
 complete -o nospace -F _task task

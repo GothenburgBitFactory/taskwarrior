@@ -73,7 +73,7 @@ def prepare_tasksh(t):
             "COMP_CWORD=$(($#-1))",
             "_task",
             'for reply_iter in "${COMPREPLY[@]}"; do',
-            "  echo $reply_iter",
+            '  echo "$reply_iter"',
             "done",
         ]
     )
@@ -110,6 +110,40 @@ class TestBashCompletion(TestBashCompletionBase):
 
             # Expansion of 'm' should contain modify
             self.assertIn("modify", out)
+
+    def test_unique_command_adds_space(self):
+        """a unique command or alias is completed with a trailing space"""
+        with tasksh(self.t):
+            code, out, err = self.t("1 ann")
+            self.assertEqual("annotate \n", out)
+
+            code, out, err = self.t("sampleali")
+            self.assertEqual("samplealias \n", out)
+
+    def test_unique_column_adds_no_space(self):
+        """a unique column is completed without a space, as ':' or '.' may follow"""
+        with tasksh(self.t):
+            code, out, err = self.t("descri")
+            self.assertEqual("description\n", out)
+
+            # "start" is both a command and a column
+            code, out, err = self.t("1 star")
+            self.assertIn("start", out)
+            self.assertNotIn("start ", out)
+
+    def test_nocasematch_column_adds_no_space(self):
+        """a column is not taken for an alias that differs only in case"""
+        self.t.config("alias.DESCRIPTION", "list")
+
+        with open(self.t.tasksh_script, "w") as fh:
+            fh.write("shopt -s nocasematch\n" + prepare_tasksh(self.t))
+
+        with tasksh(self.t):
+            code, out, err = self.t("descri")
+            self.assertEqual("description\n", out)
+
+            code, out, err = self.t("DESCRI")
+            self.assertEqual("DESCRIPTION \n", out)
 
 
 class TestProject(TestBashCompletionBase):
