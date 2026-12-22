@@ -70,6 +70,69 @@ class TestRCSegfault(TestCase):
         self.assertEqual(code, 0)
 
 
+class Test2624(TestCase):
+    def setUp(self):
+        """Executed before each test in the class"""
+        self.t = Task()
+        self.t.env["TW_TEST_FOO"] = "bar"
+        self.t.env["TW_TEST_BAR"] = "baz"
+        self.t.env["TW_TEST_SPACE"] = os.path.join(self.t.datadir, "dir with space")
+        self.t.env["HOME"] = os.path.join(self.t.datadir, "fakehome")
+        self.t.env.pop("TW_TEST_UNSET", None)
+
+    def test_expand_override_values(self):
+        """2624: rc overrides expand environment variables and leading tilde"""
+        home = self.t.env["HOME"]
+        space_dir = self.t.env["TW_TEST_SPACE"]
+        cases = (
+            ("rc.alias.foo=$TW_TEST_FOO", "alias.foo", "bar\n"),
+            ("rc.alias.foo:$TW_TEST_FOO", "alias.foo", "bar\n"),
+            ("rc.alias.foo=$TW_TEST_UNSET", "alias.foo", "\n"),
+            ("rc.alias.foo=pre/$TW_TEST_UNSET/post", "alias.foo", "pre//post\n"),
+            ("rc.alias.foo=~", "alias.foo", f"{home}\n"),
+            ("rc.alias.foo=~/sub", "alias.foo", f"{home}/sub\n"),
+            ("rc.alias.foo:~/sub", "alias.foo", f"{home}/sub\n"),
+            ("rc.alias.foo=$TW_TEST_SPACE/sub", "alias.foo", f"{space_dir}/sub\n"),
+            ("rc.alias.foo=~/dir with space", "alias.foo", f"{home}/dir with space\n"),
+            ("rc.alias.foo=foo$", "alias.foo", "foo$\n"),
+            ("rc.alias.foo=$", "alias.foo", "$\n"),
+            ("rc.alias.foo=$$", "alias.foo", "$$\n"),
+            ("rc.alias.foo=$/x", "alias.foo", "$/x\n"),
+            ("rc.alias.foo=a~b", "alias.foo", "a~b\n"),
+            ("rc.alias.foo=", "alias.foo", "\n"),
+            ("rc.alias.foo:", "alias.foo", "\n"),
+        )
+        for override, key, expected in cases:
+            with self.subTest(override=override):
+                code, out, err = self.t(
+                    f"rc.verbose:nothing '{override}' _get rc.{key}"
+                )
+                self.assertEqual(out, expected)
+
+    def test_expand_multiple_overrides(self):
+        """2624: multiple sequential rc overrides expand properly"""
+        home = self.t.env["HOME"]
+        code, out, err = self.t(
+            "rc.verbose:nothing rc.alias.a=$TW_TEST_FOO rc.alias.b=~/x rc.alias.a=$TW_TEST_BAR _get rc.alias.a rc.alias.b"
+        )
+        self.assertEqual(out, f"baz {home}/x\n")
+
+    def test_expand_data_location_override(self):
+        """2624: rc.data.location override expands in config as well"""
+        home = self.t.env["HOME"]
+        self.t.env.pop("TASKDATA", None)
+        code, out, err = self.t(
+            "rc.verbose:nothing rc.data.location=~/td _get rc.data.location"
+        )
+        self.assertEqual(out, f"{home}/td\n")
+
+        space_dir = self.t.env["TW_TEST_SPACE"]
+        code, out, err = self.t(
+            "rc.verbose:nothing rc.data.location=$TW_TEST_SPACE/td _get rc.data.location"
+        )
+        self.assertEqual(out, f"{space_dir}/td\n")
+
+
 if __name__ == "__main__":
     from simpletap import TAPTestRunner
 
