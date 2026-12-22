@@ -1169,6 +1169,63 @@ class Test2577(TestCase):
         self.assertIn("one", out)
 
 
+class TestBug2478(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """2478: Make sure completed tasks are only skipped if they cannot match"""
+        cls.t = Task()
+        cls.t("add one")
+        cls.t("add two")
+        cls.t("add three pending")
+        cls.t("add four project:pending")
+        cls.t("add five +recurring")
+        cls.t("add six")
+        cls.t("3-5 done", input="all\n")
+        cls.t("6 delete", input="y\n")
+
+        # Move the completed and deleted tasks out of the working set.
+        cls.t("list")
+
+    def assertCount(self, terms, expected, scope):
+        code, out, err = self.t(f"rc.verbose:nothing rc.debug:1 {terms} count")
+        self.assertEqual(expected, int(out), terms)
+        self.assertIn(f"[{scope}]", err, terms)
+
+    def test_negated_status(self):
+        """2478: Filters that exclude a status match completed tasks"""
+        self.assertCount("status.not:pending", 4, "all tasks")
+        self.assertCount("status.isnt:pending", 4, "all tasks")
+        self.assertCount("status.hasnt:pending", 4, "all tasks")
+        self.assertCount("status.not:waiting", 6, "all tasks")
+        self.assertCount("status.not:recurring", 6, "all tasks")
+
+    def test_negated_expression(self):
+        """2478: Filters with a '!' operator match completed tasks"""
+        self.assertCount("'!' '(' status:pending ')'", 4, "all tasks")
+        self.assertCount("'!' '(' +PENDING ')'", 4, "all tasks")
+        self.assertCount("'!' '(' 1 ')'", 5, "all tasks")
+
+    def test_status_name_in_other_attribute(self):
+        """2478: Status names in other attributes do not hide completed tasks"""
+        self.assertCount("status:completed description.has:pending", 1, "all tasks")
+        self.assertCount("status:completed project:pending", 1, "all tasks")
+        self.assertCount("status:completed +recurring", 1, "all tasks")
+
+        code, out, err = self.t("completed pending")
+        self.assertIn("three pending", out)
+
+    def test_pending_only(self):
+        """2478: Completed tasks are not loaded when only pending ones can match"""
+        self.assertCount("status:pending", 2, "pending only")
+        self.assertCount("status.is:pending", 2, "pending only")
+        self.assertCount("status:pending one", 1, "pending only")
+        self.assertCount("status:pending status.not:waiting", 2, "pending only")
+        self.assertCount("status:waiting", 0, "pending only")
+        self.assertCount("status:recurring", 0, "pending only")
+        self.assertCount("+PENDING", 2, "pending only")
+        self.assertCount("1", 1, "pending only")
+
+
 if __name__ == "__main__":
     from simpletap import TAPTestRunner
 

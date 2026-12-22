@@ -154,30 +154,31 @@ bool Filter::hasFilter() const {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// If the filter contains no 'or', 'xor' or 'not' operators, and only includes
-// status values 'pending', 'waiting' or 'recurring', then the filter is
-// guaranteed to only need data from pending.data.
+// If the filter contains no 'or', 'xor' or '!' operators, and requires status to
+// be equal to 'pending', 'waiting' or 'recurring', then the filter is guaranteed
+// to only need data from pending.data.
 bool Filter::pendingOnly() const {
   // When GC is off, there are no shortcuts.
   if (!Context::getContext().config.getBoolean("gc")) return false;
 
   // To skip loading completed.data, there should be:
-  // - 'status' in filter
-  // - no 'completed'
-  // - no 'deleted'
+  // - 'status' in filter, equal to 'pending', 'waiting' or 'recurring'
   // - no 'xor'
   // - no 'or'
+  // - no '!'
   int countStatus = 0;
-  int countPending = 0;
-  int countWaiting = 0;
-  int countRecurring = 0;
   int countId = (int)Context::getContext().cli2._id_ranges.size();
   int countUUID = (int)Context::getContext().cli2._uuid_list.size();
   int countOr = 0;
   int countXor = 0;
   int countNot = 0;
+  bool pendingStatus = false;
   bool pendingTag = false;
   bool activeTag = false;
+
+  // The two filter arguments before the current one.
+  const A2* prevprev = nullptr;
+  const A2* prev = nullptr;
 
   for (const auto& a : Context::getContext().cli2._args) {
     if (a.hasTag("FILTER")) {
@@ -186,11 +187,18 @@ bool Filter::pendingOnly() const {
 
       if (a._lextype == Lexer::Type::op && raw == "or") ++countOr;
       if (a._lextype == Lexer::Type::op && raw == "xor") ++countXor;
-      if (a._lextype == Lexer::Type::op && raw == "not") ++countNot;
+      if (a._lextype == Lexer::Type::op && raw == "!") ++countNot;
       if (a._lextype == Lexer::Type::dom && canonical == "status") ++countStatus;
-      if (raw == "pending") ++countPending;
-      if (raw == "waiting") ++countWaiting;
-      if (raw == "recurring") ++countRecurring;
+
+      // The value alone is not enough, because it can also belong to another
+      // operator or attribute: 'status != pending', 'description ~ pending'.
+      if ((raw == "pending" || raw == "waiting" || raw == "recurring") && prevprev &&
+          prevprev->_lextype == Lexer::Type::dom && prevprev->attribute("canonical") == "status" &&
+          (prev->attribute("raw") == "=" || prev->attribute("raw") == "=="))
+        pendingStatus = true;
+
+      prevprev = prev;
+      prev = &a;
     }
   }
 
@@ -205,11 +213,7 @@ bool Filter::pendingOnly() const {
 
   if (pendingTag || activeTag) return true;
 
-  if (countStatus) {
-    if (!countPending && !countWaiting && !countRecurring) return false;
-
-    return true;
-  }
+  if (countStatus) return pendingStatus;
 
   if (countId) return true;
 
