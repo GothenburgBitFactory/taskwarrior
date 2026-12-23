@@ -245,7 +245,7 @@ void CLI2::applyOverrides(int argc, const char** argv) {
     auto sep = get_sep(raw);
     if (sep == std::string::npos) return;
     std::string name = raw.substr(3, sep - 3);
-    std::string value = raw.substr(sep + 1);
+    std::string value = Path::expand(raw.substr(sep + 1));
     context.config.set(name, value);
   };
   auto display_overrides = [&](std::string raw) {
