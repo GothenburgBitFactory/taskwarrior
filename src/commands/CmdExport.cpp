@@ -86,6 +86,7 @@ int CmdExport::execute(std::string& output) {
 
   // Apply filter.
   Filter filter;
+  filter.includeUnknown();
   std::vector<Task> filtered;
   filter.subset(filtered);
 

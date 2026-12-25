@@ -128,6 +128,20 @@ void Filter::subset(std::vector<Task>& output) {
         eval.evaluateCompiledExpression(var);
         if (var.get_bool()) output.push_back(task);
       }
+
+      // Tasks with an unknown status are ignored, unless asked for by UUID.
+      if (_includeUnknown || Context::getContext().cli2._uuid_list.size()) {
+        for (auto& task : Context::getContext().tdb2.unknown_tasks()) {
+          auto currentTask = Context::getContext().withCurrentTask(&task);
+
+          Variant var;
+          eval.evaluateCompiledExpression(var);
+          if (var.get_bool()) {
+            refuseUnknown(task);
+            output.push_back(task);
+          }
+        }
+      }
     }
 
     eval.debug(false);
@@ -136,6 +150,10 @@ void Filter::subset(std::vector<Task>& output) {
 
     Timer pending_completed;
     output = Context::getContext().tdb2.all_tasks();
+    if (_includeUnknown) {
+      const auto& unknown = Context::getContext().tdb2.unknown_tasks();
+      output.insert(output.end(), unknown.begin(), unknown.end());
+    }
     Context::getContext().time_filter_us -= pending_completed.total_us();
   }
 
@@ -249,5 +267,18 @@ void Filter::safety() const {
 
 ////////////////////////////////////////////////////////////////////////////////
 void Filter::disableSafety() { _safety = false; }
+
+////////////////////////////////////////////////////////////////////////////////
+void Filter::includeUnknown() { _includeUnknown = true; }
+
+////////////////////////////////////////////////////////////////////////////////
+// Commands that write must not touch a task with an unknown status. Refusing it
+// here stops the command before it has changed any other task.
+void Filter::refuseUnknown(const Task& task) const {
+  for (const auto& a : Context::getContext().cli2._args)
+    if (a.hasTag("CMD") && !a.hasTag("READONLY"))
+      throw format("Task {1} has the unknown status '{2}', so it cannot be changed.",
+                   task.get("uuid"), task.get("status"));
+}
 
 ////////////////////////////////////////////////////////////////////////////////

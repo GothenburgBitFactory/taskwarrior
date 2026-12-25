@@ -145,6 +145,9 @@ void TDB2::modify(Task& task) {
   // invoke the hook and allow it to modify the task before updating
   Task original;
   bool found_original = get(uuid, original);
+  if (found_original && original.getStatus() == Task::unknown)
+    throw format("Task {1} has the unknown status '{2}', so it cannot be changed.", uuid,
+                 original.get("status"));
   Context::getContext().hooks.onModify(original, task);
 
   tc::Uuid tcuuid = tc::uuid_from_string(uuid);
@@ -297,10 +300,13 @@ const std::vector<Task> TDB2::all_tasks() {
   Timer timer;
   auto all_tctasks = replica()->all_task_data();
   std::vector<Task> all;
+  std::vector<Task> unknown;
   for (auto& maybe_tctask : all_tctasks) {
-    auto tctask = maybe_tctask.take();
-    all.push_back(Task(std::move(tctask)));
+    Task task(maybe_tctask.take());
+    auto& tasks = task.getStatus() == Task::unknown ? unknown : all;
+    tasks.push_back(std::move(task));
   }
+  _unknown_tasks = std::move(unknown);
 
   // Build a temporary map so that dependency_scan can resolve references
   // inside all_tasks.
@@ -327,8 +333,9 @@ const std::vector<Task>& TDB2::pending_tasks() {
     result.reserve(pending_tctasks.size());
 
     for (auto& maybe_tctask : pending_tctasks) {
-      auto tctask = maybe_tctask.take();
-      result.push_back(Task(std::move(tctask)));
+      Task task(maybe_tctask.take());
+      // The working set can still hold a task whose status has become unknown.
+      if (task.getStatus() != Task::unknown) result.push_back(std::move(task));
     }
 
     // Build a UUID map for use with get()/modify() and dependency_scan()
@@ -357,19 +364,34 @@ const std::vector<Task>& TDB2::completed_tasks() {
     auto& ws = working_set();
 
     std::vector<Task> result;
+    std::vector<Task> unknown;
 
     result.reserve(all_tctasks.size());
 
     for (auto& maybe_tctask : all_tctasks) {
       auto tctask = maybe_tctask.take();
+      bool in_working_set = ws->by_uuid(tctask->get_uuid()) != 0;
+      Task task(std::move(tctask));
+      if (task.getStatus() == Task::unknown) {
+        unknown.push_back(std::move(task));
+      }
       // if this task is _not_ in the working set, return it.
-      if (ws->by_uuid(tctask->get_uuid()) == 0) {
-        result.push_back(Task(std::move(tctask)));
+      else if (!in_working_set) {
+        result.push_back(std::move(task));
       }
     }
     _completed_tasks = std::move(result);
+    _unknown_tasks = std::move(unknown);
   }
   return *_completed_tasks;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Tasks whose status Taskwarrior does not know, such as those written by another
+// TaskChampion application. They are found while loading all or completed tasks.
+const std::vector<Task>& TDB2::unknown_tasks() {
+  if (!_unknown_tasks) completed_tasks();
+  return *_unknown_tasks;
 }
 
 /////////////////////////////////////////////////////////////////////////////////
@@ -412,6 +434,7 @@ Task* TDB2::find_pending(const std::string& uuid) {
 void TDB2::invalidate_cached_info() {
   _pending_tasks = std::nullopt;
   _completed_tasks = std::nullopt;
+  _unknown_tasks = std::nullopt;
   _working_set = std::nullopt;
   _dependency_graph = std::nullopt;
   _pending_index = std::nullopt;

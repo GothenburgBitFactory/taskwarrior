@@ -371,7 +371,8 @@ void updateRecurrenceMask(Task& task) {
   auto uuid = task.get("parent");
   Task parent;
 
-  if (uuid != "" && Context::getContext().tdb2.get(uuid, parent)) {
+  if (uuid != "" && Context::getContext().tdb2.get(uuid, parent) &&
+      parent.getStatus() != Task::unknown) {
     unsigned int index = strtol(task.get("imask").c_str(), nullptr, 10);
     auto mask = parent.get("mask");
     if (mask.length() > index) {
