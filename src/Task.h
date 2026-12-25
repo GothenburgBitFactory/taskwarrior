@@ -71,7 +71,7 @@ class Task {
   std::string composeJSON(bool decorate = false);
 
   // Status values.
-  enum status { pending, completed, deleted, recurring, waiting, iterative };
+  enum status { pending, completed, deleted, recurring, waiting, iterative, unknown };
 
   // Date state values.
   enum dateState { dateNotDue, dateAfterToday, dateLaterToday, dateEarlierToday, dateBeforeToday };
@@ -127,6 +127,7 @@ class Task {
   bool is_pending() const;
 
   status getStatus() const;
+  std::string getStatusText() const;
   void setStatus(status);
 
 #ifdef PRODUCT_TASKWARRIOR

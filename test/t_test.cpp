@@ -34,7 +34,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 int TEST_NAME(int, char**) {
-  UnitTest test(48);
+  UnitTest test(55);
   Context context;
   Context::setContext(&context);
 
@@ -46,6 +46,11 @@ int TEST_NAME(int, char**) {
   test.is((int)Task::textToStatus("completed"), (int)Task::completed, "textToStatus completed");
   test.is((int)Task::textToStatus("deleted"), (int)Task::deleted, "textToStatus deleted");
   test.is((int)Task::textToStatus("recurring"), (int)Task::recurring, "textToStatus recurring");
+  test.is((int)Task::textToStatus("iterative"), (int)Task::iterative, "textToStatus iterative");
+  test.is((int)Task::textToStatus("waiting"), (int)Task::pending, "textToStatus waiting");
+  for (auto& text : {"config", "pend", "Pending", "xyz", ""})
+    test.is((int)Task::textToStatus(text), (int)Task::unknown,
+            std::string("textToStatus '") + text + "' is unknown");
 
   test.is(Task::statusToText(Task::pending), "pending", "statusToText pending");
   test.is(Task::statusToText(Task::completed), "completed", "statusToText completed");

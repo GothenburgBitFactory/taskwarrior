@@ -195,6 +195,7 @@ set (pythonTests
   uda_report.test.py
   uda_sort.test.py
   undo.test.py
+  unknown-status.test.py
   unicode.test.py
   unique.test.py
   unusual_task.test.py

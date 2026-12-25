@@ -282,7 +282,7 @@ bool getDOM(const std::string& name, const Task* task, Variant& value) {
     // Special handling of status required for virtual waiting status
     // implementation. Remove in 3.0.0.
     if (size == 1 && canonical == "status") {
-      value = Variant(ref->statusToText(ref->getStatus()));
+      value = Variant(ref->getStatusText());
       return true;
     }
 

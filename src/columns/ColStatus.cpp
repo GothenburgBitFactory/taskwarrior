@@ -67,6 +67,8 @@ void ColumnStatus::measure(Task& task, unsigned int& minimum, unsigned int& maxi
       minimum = maximum = utf8_width("Recurring");
     else if (status == Task::iterative)
       minimum = maximum = utf8_width("Iterative");
+    else if (status == Task::unknown)
+      minimum = maximum = utf8_width(task.get("status"));
   } else if (_style == "short")
     minimum = maximum = 1;
 }
@@ -89,6 +91,8 @@ void ColumnStatus::render(std::vector<std::string>& lines, Task& task, int width
       value = "Recurring";
     else if (status == Task::iterative)
       value = "Iterative";
+    else if (status == Task::unknown)
+      value = task.get("status");
   }
 
   else if (_style == "short") {
@@ -104,6 +108,8 @@ void ColumnStatus::render(std::vector<std::string>& lines, Task& task, int width
       value = "R";
     else if (status == Task::iterative)
       value = "I";
+    else if (status == Task::unknown)
+      value = "?";
   }
 
   renderStringLeft(lines, width, color, value);

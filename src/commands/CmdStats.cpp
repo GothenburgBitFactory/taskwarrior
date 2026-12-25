@@ -117,6 +117,8 @@ int CmdStats::execute(std::string& output) {
       case Task::iterative:
         ++iterativeT;
         break;
+      case Task::unknown:
+        break;
     }
 
     if (task.is_blocked) ++blockedT;

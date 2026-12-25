@@ -151,23 +151,25 @@ Task::Task(rust::Box<tc::TaskData> obj) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Statuses are matched by their exact value. As TaskChampion requires, any other
+// value is not an error, because another application may have written it.
 Task::status Task::textToStatus(const std::string& input) {
-  if (input[0] == 'p')
+  if (input == "pending")
     return Task::pending;
-  else if (input[0] == 'c')
+  else if (input == "completed")
     return Task::completed;
-  else if (input[0] == 'd')
+  else if (input == "deleted")
     return Task::deleted;
-  else if (input[0] == 'r')
+  else if (input == "recurring")
     return Task::recurring;
-  else if (input[0] == 'i')
+  else if (input == "iterative")
     return Task::iterative;
-  // for compatibility, parse `w` as pending; Task::getStatus will
+  // for compatibility, parse `waiting` as pending; Task::getStatus will
   // apply the virtual waiting status if appropriate
-  else if (input[0] == 'w')
+  else if (input == "waiting")
     return Task::pending;
 
-  throw format("The status '{1}' is not valid.", input);
+  return Task::unknown;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -184,6 +186,8 @@ std::string Task::statusToText(Task::status s) {
     return "deleted";
   else if (s == Task::iterative)
     return "iterative";
+  else if (s == Task::unknown)
+    return "unknown";
 
   return "pending";
 }
@@ -309,6 +313,13 @@ Task::status Task::getStatus() const {
   }
 
   return status;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The status as text. An unknown status is returned as it is stored.
+std::string Task::getStatusText() const {
+  auto status = getStatus();
+  return status == Task::unknown ? get("status") : statusToText(status);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1487,6 +1498,9 @@ void Task::checkIterative(const Task& before) const {
 void Task::validate(bool applyDefault /* = true */) {
   Task::status status = Task::pending;
   if (get("status") != "") status = getStatus();
+
+  // Taskwarrior does not write a status it does not know.
+  if (status == Task::unknown) throw format("The status '{1}' is not valid.", get("status"));
 
   // 1) Provide missing attributes where possible
   // Provide a UUID if necessary. Validate if present.
