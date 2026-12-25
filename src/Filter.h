@@ -42,11 +42,15 @@ class Filter {
   bool pendingOnly() const;
   void safety() const;
   void disableSafety();
+  void includeUnknown();
 
  private:
   int _startCount{0};
   int _endCount{0};
   bool _safety{true};
+  bool _includeUnknown{false};
+
+  void refuseUnknown(const Task&) const;
 };
 
 #endif

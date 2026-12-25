@@ -65,6 +65,7 @@ class TDB2 {
   int latest_id();
 
   // Generalized task accessors.
+  // Tasks with an unknown status are only returned by unknown_tasks() and get().
   // We don't cache the all_tasks vector because no command accesses it more than once.
   // Caching it would cause higher memory use and would require additional rewrites to make tests
   // pass.
@@ -72,6 +73,7 @@ class TDB2 {
   // pending and completed tasks are cached after first use.
   const std::vector<Task>& pending_tasks();
   const std::vector<Task>& completed_tasks();
+  const std::vector<Task>& unknown_tasks();
   // dependency_graph is built on first use from pending_tasks() and reused.
   // functions that use it are Task::getDependencyTasks(), getBlockedTasks()
   // and urgency_inherit().
@@ -106,6 +108,7 @@ class TDB2 {
   std::optional<rust::Box<tc::WorkingSet>> _working_set;
   std::optional<std::vector<Task>> _pending_tasks;
   std::optional<std::vector<Task>> _completed_tasks;
+  std::optional<std::vector<Task>> _unknown_tasks;
   // Dependency cache.
   std::optional<DependencyGraph> _dependency_graph;
   // Lazily cache UUIDs within the pending set.
