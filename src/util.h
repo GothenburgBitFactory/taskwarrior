@@ -30,23 +30,15 @@
 #include <cmake.h>
 // cmake.h include header must come first
 
+#include <Table.h>
 #include <sys/types.h>
 
 #include <string>
 #include <vector>
-#if defined(FREEBSD) || defined(OPENBSD)
-#include <uuid.h>
-#elif !defined(_WIN32)
-#include <uuid/uuid.h>
-#endif
-#include <Table.h>
 
 // util.cpp
 int confirm4(const std::string&);
 
-#if !defined(HAVE_UUID_UNPARSE_LOWER) && !defined(_WIN32)
-void uuid_unparse_lower(uuid_t uu, char* out);
-#endif
 const std::string uuid();
 
 const std::string indentProject(const std::string&, const std::string& whitespace = "  ",
