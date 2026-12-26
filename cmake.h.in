@@ -48,9 +48,6 @@
 /* Found get_current_dir_name */
 #cmakedefine HAVE_GET_CURRENT_DIR_NAME
 
-/* Found uuid_unparse_lower in the uuid library */
-#cmakedefine HAVE_UUID_UNPARSE_LOWER
-
 /* Found wordexp.h */
 #cmakedefine HAVE_WORDEXP
 
