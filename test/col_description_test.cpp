@@ -158,7 +158,7 @@ int TEST_NAME(int, char**) {
     unsigned int minimum = 0;
     unsigned int maximum = 0;
     column->measure(task, minimum, maximum);
-    test.is(maximum, item.width, item.name + ": oneline measured width");
+    test.is((int)maximum, item.width, item.name + ": oneline measured width");
 
     Color color;
     std::vector<std::string> lines;
