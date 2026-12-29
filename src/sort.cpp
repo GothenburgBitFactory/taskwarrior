@@ -230,8 +230,8 @@ static bool sort_compare(int left, int right) {
     else if ((column = Context::getContext().columns[field]) != nullptr) {
       std::string type = column->type();
       if (type == "numeric") {
-        auto left_real = strtof(((*global_data)[left].get_ref(field)).c_str(), nullptr);
-        auto right_real = strtof(((*global_data)[right].get_ref(field)).c_str(), nullptr);
+        auto left_real = strtod(((*global_data)[left].get_ref(field)).c_str(), nullptr);
+        auto right_real = strtod(((*global_data)[right].get_ref(field)).c_str(), nullptr);
 
         if (left_real == right_real) continue;
 

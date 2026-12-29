@@ -317,7 +317,7 @@ bool getDOM(const std::string& name, const Task* task, Variant& value) {
         else
           value = Variant(Duration(ref->get(canonical)).toTime_t(), Variant::type_duration);
       } else if (column->type() == "numeric")
-        value = Variant(ref->get_float(canonical));
+        value = Variant(ref->get_double(canonical));
       else
         value = Variant(ref->get(canonical));
 

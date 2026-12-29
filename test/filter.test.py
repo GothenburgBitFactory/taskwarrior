@@ -1226,6 +1226,34 @@ class TestBug2478(TestCase):
         self.assertCount("1", 1, "pending only")
 
 
+class TestNumericUda(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.t = Task()
+        cls.t.config("uda.estimate.type", "numeric")
+        for value in ("0.7", "1.1", "2.5", "123456789", "123456790"):
+            cls.t(f"add estimate:{value} {value}")
+
+    def assertCount(self, terms, expected):
+        code, out, err = self.t(f"rc.verbose:nothing {terms} count")
+        self.assertEqual(expected, int(out), terms)
+
+    def test_equal(self):
+        """A numeric UDA matches the value it was given"""
+        for value in ("0.7", "1.1", "2.5", "123456789", "123456790"):
+            self.assertCount(f"estimate:{value}", 1)
+            self.assertCount(f"estimate.is:{value}", 1)
+            self.assertCount(f"estimate.not:{value}", 4)
+            self.assertCount(f"estimate.isnt:{value}", 4)
+
+    def test_limits(self):
+        """Only .by includes the limit when a numeric UDA is compared"""
+        self.assertCount("estimate.below:0.7", 0)
+        self.assertCount("estimate.by:1.1", 2)
+        self.assertCount("estimate.above:1.1", 3)
+        self.assertCount("estimate.above:123456789", 1)
+
+
 if __name__ == "__main__":
     from simpletap import TAPTestRunner
 
