@@ -48,6 +48,10 @@ add_library (libshared STATIC libshared/src/Color.cpp
                        libshared/src/utf8.cpp)
 
 add_executable (task_executable main.cpp)
+if (MINGW)
+  # Use wmain() as the entry point; MSVC does this automatically.
+  target_link_options (task_executable PRIVATE -municode)
+endif (MINGW)
 add_executable (calc_executable calc.cpp)
 add_executable (lex_executable lex.cpp)
 
