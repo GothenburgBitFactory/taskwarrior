@@ -13,4 +13,10 @@ install (DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/man/   DESTINATION ${TASK_MAN5DIR
                                                       FILES_MATCHING PATTERN "*.5")
 install (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rc/    DESTINATION ${TASK_RCDIR})
 
+# These files used to be installed here by default, and a .taskrc can include them
+# by their absolute path, so keep a copy for now.
+if (TASK_RCDIR STREQUAL "share/task/rc")
+  install (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rc/  DESTINATION ${TASK_DOCDIR}/rc)
+endif (TASK_RCDIR STREQUAL "share/task/rc")
+
 install (FILES ${CMAKE_CURRENT_SOURCE_DIR}/ref/task-ref.pdf DESTINATION ${TASK_DOCDIR})

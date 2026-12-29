@@ -46,7 +46,7 @@ THEME = "relocated.theme"
 )
 class TestIncludeRelativeToExecutable(TestCase):
     """A file named by 'include' is also looked for relative to the executable
-    (<prefix>/bin/task finds <prefix>/share/doc/task/rc), so that an install tree
+    (<prefix>/bin/task finds <prefix>/share/task/rc), so that an install tree
     unpacked somewhere other than the prefix it was built for keeps working.
     """
 
@@ -54,7 +54,7 @@ class TestIncludeRelativeToExecutable(TestCase):
         self.prefix = tempfile.mkdtemp(prefix="task_prefix_")
         self.addCleanup(shutil.rmtree, self.prefix, ignore_errors=True)
 
-        rcdir = os.path.join(self.prefix, "share", "doc", "task", "rc")
+        rcdir = os.path.join(self.prefix, "share", "task", "rc")
         os.makedirs(rcdir)
         with open(os.path.join(rcdir, THEME), "w") as fh:
             fh.write("default.project=FromRelocatedTheme\n")

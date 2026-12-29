@@ -433,7 +433,7 @@ std::string configurationDefaults =
 //
 // The directory configured at build time comes first. On Linux the same
 // directory is also tried relative to the executable (<prefix>/bin/task finds
-// <prefix>/share/doc/task/rc), so that an install tree unpacked somewhere other
+// <prefix>/share/task/rc), so that an install tree unpacked somewhere other
 // than the prefix it was built for, such as a release tarball extracted under
 // $HOME/.local, still finds its themes.
 std::vector<std::string> rcSearchPaths() {

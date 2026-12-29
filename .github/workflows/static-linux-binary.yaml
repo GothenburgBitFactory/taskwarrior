@@ -61,9 +61,9 @@ jobs:
           for f in \
               share/man/man1/task.1 \
               share/man/man5/taskrc.5 \
-              share/doc/task/rc/default.theme \
-              share/doc/task/rc/dark-256.theme \
-              share/doc/task/rc/holidays.en-US.rc \
+              share/task/rc/default.theme \
+              share/task/rc/dark-256.theme \
+              share/task/rc/holidays.en-US.rc \
               share/bash-completion/completions/task \
               share/zsh/site-functions/_task; do
             test -f "$prefix/$f" || { echo "missing from the tarball: $f" >&2; exit 1; }

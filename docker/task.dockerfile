@@ -37,7 +37,7 @@ FROM base AS runner
 
 # Install Taskwarrior
 COPY --from=builder /root/code/build/src/task        /usr/local/bin
-COPY --from=builder /root/code/doc/rc/default.theme  /usr/local/share/doc/task/rc/
+COPY --from=builder /root/code/doc/rc/default.theme  /usr/local/share/task/rc/
 
 # Initialize Taskwarrior
 RUN :> /root/.taskrc
