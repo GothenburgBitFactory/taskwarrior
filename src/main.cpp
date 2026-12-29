@@ -36,8 +36,15 @@
 #include <new>
 #include <regex>
 
+#ifdef _WIN32
+#include <windows.h>
+
+#include <string>
+#include <vector>
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, const char** argv) {
+int run(int argc, const char** argv) {
   int status{0};
 
   // Ignore SIGPIPE from writes to network sockets after the remote end has hung
@@ -90,5 +97,28 @@ int main(int argc, const char** argv) {
 
   return status;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+#ifdef _WIN32
+// Windows passes main() its arguments in the ANSI code page, but Taskwarrior
+// expects UTF-8. wmain() receives them as UTF-16, so convert them.
+int wmain(int argc, wchar_t** wargv) {
+  std::vector<std::string> args;
+  for (int i = 0; i < argc; ++i) {
+    int len = static_cast<int>(wcslen(wargv[i]));
+    int size = WideCharToMultiByte(CP_UTF8, 0, wargv[i], len, nullptr, 0, nullptr, nullptr);
+    std::string arg(size, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wargv[i], len, &arg[0], size, nullptr, nullptr);
+    args.push_back(arg);
+  }
+
+  std::vector<const char*> argv;
+  for (const auto& arg : args) argv.push_back(arg.c_str());
+  argv.push_back(nullptr);
+  return run(argc, argv.data());
+}
+#else
+int main(int argc, const char** argv) { return run(argc, argv); }
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
