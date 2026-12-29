@@ -291,6 +291,18 @@ class TestBug1063(TestCase):
         expected = re.compile("1.+2.+3.+4", re.DOTALL)  # dot matches \n too
         self.assertRegex(out, expected)
 
+    def test_sortable_large_uda(self):
+        """1063: large numeric UDA values that are close together are sortable"""
+        self.t("add two foo:123456790")
+        self.t("add one foo:123456789")
+        self.t("add three foo:123456791")
+
+        code, out, err = self.t("bar")
+        self.assertRegex(out, re.compile("three.+two.+one", re.DOTALL))
+
+        code, out, err = self.t("bar rc.report.bar.sort=foo+")
+        self.assertRegex(out, re.compile("one.+two.+three", re.DOTALL))
+
 
 class TestBug21(TestCase):
     def setUp(self):

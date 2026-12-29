@@ -257,9 +257,9 @@ unsigned long Task::get_ulong(const std::string& name) const {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-float Task::get_float(const std::string& name) const {
+double Task::get_double(const std::string& name) const {
   auto i = data.find(name);
-  if (i != data.end()) return strtof(i->second.c_str(), nullptr);
+  if (i != data.end()) return strtod(i->second.c_str(), nullptr);
 
   return 0.0;
 }
