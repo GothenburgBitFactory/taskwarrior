@@ -86,6 +86,65 @@ class TestBug3858(TestCase):
         self.assertIn("three\\\\\n", out)
 
 
+class TestBug2645(TestCase):
+    def setUp(self):
+        self.t = Task()
+        self.t.config("uda.notes.type", "string")
+        self.t.config("uda.notes.label", "Notes")
+
+    def test_modify_multiline_uda(self):
+        """2645: A line break in a UDA value does not change the description"""
+        self.t(("add", "foo"))
+        for value in (
+            "one\ntwo",
+            "one\n\nthree",
+            "one\r\ntwo",
+            "one\ntwo three",
+            "it's\n\\new",
+        ):
+            self.t(("1", "modify", "notes:" + value))
+
+            task = self.t.export("1")[0]
+            self.assertEqual("foo", task["description"])
+            self.assertEqual(value, task["notes"])
+
+    def test_add_multiline_uda(self):
+        """2645: 'add' accepts a line break in a UDA value"""
+        self.t(("add", "foo", "note:one\ntwo"))
+
+        task = self.t.export("1")[0]
+        self.assertEqual("foo", task["description"])
+        self.assertEqual("one\ntwo", task["notes"])
+
+    def test_multiline_filter(self):
+        """2645: A line break in a filter still separates terms"""
+        self.t(("add", "foo", "project:Home", "notes:one"))
+        self.t(("add", "bar", "project:Work", "notes:one"))
+
+        code, out, err = self.t(("notes:one\nproject:Home", "_ids"))
+        self.assertEqual("1\n", out)
+
+    def test_multiline_description(self):
+        """2645: Other text with a line break stays in the description"""
+        values = (
+            "one\ntwo",
+            "Agenda:\none",
+            "project:\none",
+            "+one\ntwo",
+            "http://one\ntwo",
+        )
+        for value in values:
+            self.t(("add", value))
+        self.t(("add", "--", "notes:one\ntwo"))
+
+        tasks = sorted(self.t.export(), key=lambda task: task["id"])
+        self.assertEqual(
+            list(values) + ["notes:one\ntwo"], [task["description"] for task in tasks]
+        )
+        for task in tasks:
+            self.assertFalse({"notes", "project", "tags"} & task.keys())
+
+
 class TestBug1436(TestCase):
     def setUp(self):
         self.t = Task()

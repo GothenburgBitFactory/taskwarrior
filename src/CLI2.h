@@ -90,6 +90,7 @@ class CLI2 {
   void aliasExpansion();
   void canonicalizeNames();
   void categorizeArgs();
+  void findMultilineModifications();
   void parenthesizeOriginalFilter();
   bool findCommand();
   bool exactMatch(const std::string&, const std::string&) const;
