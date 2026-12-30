@@ -1,6 +1,6 @@
 FROM opensuse/tumbleweed
 
-RUN zypper install -y python3 awk coreutils git gcc gcc-c++ cmake make libuuid-devel libfaketime curl
+RUN zypper install -y python3 awk coreutils git gcc gcc-c++ cmake make libfaketime curl
 
 # Setup language environment
 ENV LC_ALL en_US.UTF-8

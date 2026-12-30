@@ -8,7 +8,7 @@ RUN wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/nul
     echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' > /etc/apt/sources.list.d/kitware.list
 
 RUN apt-get update
-RUN DEBIAN_FRONTEND="noninteractive" apt-get install -y build-essential git uuid-dev faketime locales python3 cmake
+RUN DEBIAN_FRONTEND="noninteractive" apt-get install -y build-essential git faketime locales python3 cmake
 
 # Setup language environment
 RUN locale-gen en_US.UTF-8
