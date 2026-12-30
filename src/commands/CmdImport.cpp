@@ -98,6 +98,12 @@ int CmdImport::execute(std::string&) {
     Context::getContext().footnote(
         "Tasks with the same UUID have been merged. Please check the results.");
 
+  // An unknown status can also be a typo, so mention it.
+  for (const auto& [status, occurrences] : unknown_statuses)
+    Context::getContext().footnote(
+        format("Added {1} tasks with the unknown status '{2}'. Reports leave them out.",
+               occurrences, status));
+
   return rc;
 }
 
@@ -178,6 +184,12 @@ void CmdImport::importSingleTask(json::object* obj) {
   // An empty task is probably not intentional - at least a UUID should be included.
   if (task.is_empty()) throw format("Cannot import an empty task.");
 
+  // An empty status is not unknown, validate() makes it pending.
+  if (task.get("status") != "" && task.getStatus() == Task::unknown) {
+    importUnknownTask(task);
+    return;
+  }
+
   auto hasGeneratedEntry = not task.has("entry");
   auto hasExplicitEnd = task.has("end");
 
@@ -223,6 +235,31 @@ void CmdImport::importSingleTask(json::object* obj) {
   }
 
   std::cout << task.get("uuid") << ' ' << task.get("description") << '\n';
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// A task with an unknown status is added as it is, but never replaces another one.
+void CmdImport::importUnknownTask(Task& task) {
+  task.validate_uuid();
+
+  Task before;
+  auto uuid = task.get("uuid");
+  uuid_occurrences[uuid]++;
+  if (Context::getContext().tdb2.get(uuid, before)) {
+    // As for other tasks, a different 'modified' alone is not a change.
+    task.remove("modified");
+    before.remove("modified");
+    if (before != task)
+      throw format("Task {1} already exists, so it cannot be changed to the unknown status '{2}'.",
+                   uuid, task.get("status"));
+    std::cout << " skip ";
+  } else {
+    ++unknown_statuses[task.get("status")];
+    Context::getContext().tdb2.add_unknown(task);
+    std::cout << " add  ";
+  }
+
+  std::cout << uuid << ' ' << task.get("description") << '\n';
 }
 
 ////////////////////////////////////////////////////////////////////////////////

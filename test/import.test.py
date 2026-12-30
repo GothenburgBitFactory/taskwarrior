@@ -308,11 +308,15 @@ class TestImportValidate(TestCase):
         code, out, err = self.t.runError("import", input=j)
         self.assertIn("Not a valid UUID", err)
 
-    def test_import_invalid_status(self):
-        """Verify invalid status is caught"""
-        j = '{"status":"foo", "description":"bad"}'
-        code, out, err = self.t.runError("import", input=j)
-        self.assertIn("The status 'foo' is not valid.", err)
+    def test_import_unknown_status(self):
+        """Verify an unknown status is imported and mentioned"""
+        j = '{"status":"foo", "description":"unknown"}'
+        code, out, err = self.t("import", input=j)
+        self.assertIn("Imported 1 tasks", err)
+        self.assertIn("Added 1 tasks with the unknown status 'foo'", err)
+
+        tasks = json.loads(self.t("export")[1])
+        self.assertEqual([task["status"] for task in tasks], ["foo"])
 
     def test_import_malformed_annotation(self):
         """Verify invalid 'annnotations' is caught"""

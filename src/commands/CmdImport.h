@@ -30,6 +30,7 @@
 #include <Command.h>
 #include <JSON.h>
 
+#include <map>
 #include <string>
 #include <unordered_map>
 
@@ -40,8 +41,10 @@ class CmdImport : public Command {
 
  private:
   std::unordered_map<std::string, unsigned int> uuid_occurrences;
+  std::map<std::string, unsigned int> unknown_statuses;
   int import(const std::string&);
   void importSingleTask(json::object*);
+  void importUnknownTask(Task&);
 };
 
 #endif

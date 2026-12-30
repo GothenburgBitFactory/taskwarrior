@@ -1486,6 +1486,21 @@ void Task::checkIterative(const Task& before) const {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+void Task::validate_uuid() {
+  // Provide a UUID if necessary. Validate if present.
+  std::string uid = get("uuid");
+  if (has("uuid") && uid != "") {
+    Lexer lex(uid);
+    std::string token;
+    Lexer::Type type;
+    // `uuid` is not a property in the TaskChampion model, so an invalid UUID is
+    // actually an error.
+    if (!lex.isUUID(token, type, true)) throw format("Not a valid UUID '{1}'.", uid);
+  } else
+    set("uuid", uuid());
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // The purpose of Task::validate is three-fold:
 //   1) To provide missing attributes where possible
 //   2) To provide suitable warnings about odd states
@@ -1503,17 +1518,7 @@ void Task::validate(bool applyDefault /* = true */) {
   if (status == Task::unknown) throw format("The status '{1}' is not valid.", get("status"));
 
   // 1) Provide missing attributes where possible
-  // Provide a UUID if necessary. Validate if present.
-  std::string uid = get("uuid");
-  if (has("uuid") && uid != "") {
-    Lexer lex(uid);
-    std::string token;
-    Lexer::Type type;
-    // `uuid` is not a property in the TaskChampion model, so an invalid UUID is
-    // actually an error.
-    if (!lex.isUUID(token, type, true)) throw format("Not a valid UUID '{1}'.", uid);
-  } else
-    set("uuid", uuid());
+  validate_uuid();
 
   // Clearing `iter` on an existing series ends it and leaves a plain task.
   // Only existing series have `iter_count`, so a new iterative task without

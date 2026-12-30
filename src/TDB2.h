@@ -57,6 +57,7 @@ class TDB2 {
 
   void open_replica(const std::string&, bool create_if_missing, bool read_write);
   void add(Task&);
+  void add_unknown(Task&);
   void modify(Task&);
   void purge(Task&);
   void get_changes(std::vector<Task>&);

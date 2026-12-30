@@ -162,8 +162,71 @@ class TestUnknownStatus(TestCase):
         self.assertIn("has the unknown status 'config'", err)
         self.assertEqual(self.exported(), before)
 
+    def test_import_exported(self):
+        """An export with unknown statuses can be imported unchanged"""
+        self.t.make_tc_task(
+            status="config",
+            description="record",
+            tag_t="x",
+            annotation_1700000001="note",
+            orphan="value",
+            due="1700000000",
+            recur="weekly",
+            **{f"dep_{self.uuids['xyz']}": "x"},
+        )
+        exported = self.t("export")[1]
+
+        other = Task()
+        # Defaults only apply to tasks that Taskwarrior understands.
+        other.config("default.project", "default")
+        code, out, err = other("import -", input=exported)
+        self.assertIn("Imported 4 tasks", err)
+        self.assertIn("Added 2 tasks with the unknown status 'config'", err)
+        self.assertIn("Added 1 tasks with the unknown status 'xyz'", err)
+
+        def by_uuid(text):
+            tasks = {task["uuid"]: task for task in json.loads(text)}
+            return {u: t for u, t in tasks.items() if t["status"] in UNKNOWN}
+
+        self.assertEqual(by_uuid(other("export")[1]), by_uuid(exported))
+        self.assertEqual(other("count")[1].strip(), "1")
+
+        # Importing it again changes nothing.
+        code, out, err = other("import -", input=exported)
+        self.assertEqual(out.count(" skip "), 4)
+        self.assertNotIn("unknown status", err)
+        self.assertEqual(by_uuid(other("export")[1]), by_uuid(exported))
+
+    def test_import_unknown_does_not_overwrite(self):
+        """An imported unknown status does not replace an existing task"""
+        before = self.exported()
+        known = self.t("_get 1.uuid")[1].strip()
+        for uuid in (known, self.uuids["config"]):
+            with self.subTest(uuid=uuid):
+                code, out, err = self.t.runError(
+                    "import -",
+                    input=f'{{"uuid":"{uuid}","status":"xyz","description":"new"}}',
+                )
+                self.assertIn(f"Task {uuid} already exists", err)
+        self.assertEqual(self.exported(), before)
+
+    def test_import_unknown_invalid_uuid(self):
+        """An imported unknown status still needs a valid UUID"""
+        code, out, err = self.t.runError(
+            "import -", input='{"uuid":"bad","status":"xyz","description":"new"}'
+        )
+        self.assertIn("Not a valid UUID 'bad'", err)
+
+    def test_import_unknown_undo(self):
+        """Undo removes an imported task with an unknown status"""
+        before = self.exported()
+        self.t("import -", input='{"status":"xyz","description":"new"}')
+        self.assertEqual(len(self.exported()), len(before) + 1)
+        self.t("rc.confirmation:off undo")
+        self.assertEqual(self.exported(), before)
+
     def test_cannot_be_written(self):
-        """Taskwarrior does not write an unknown status itself"""
+        """Only an import writes an unknown status"""
         for command in ("add foo status:config", "1 modify status:config"):
             with self.subTest(command=command):
                 code, out, err = self.t.runError(command)
