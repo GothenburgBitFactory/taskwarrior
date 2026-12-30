@@ -50,7 +50,7 @@ class Filter {
   bool _safety{true};
   bool _includeUnknown{false};
 
-  void refuseUnknown(const Task&) const;
+  bool readOnlyCommand() const;
 };
 
 #endif
