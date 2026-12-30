@@ -137,7 +137,11 @@ void Filter::subset(std::vector<Task>& output) {
           Variant var;
           eval.evaluateCompiledExpression(var);
           if (var.get_bool()) {
-            refuseUnknown(task);
+            // Commands that write must not touch such a task. Refusing it here stops
+            // the command before it has changed any other task.
+            if (!readOnlyCommand())
+              throw format("Task {1} has the unknown status '{2}', so it cannot be changed.",
+                           task.get("uuid"), task.get("status"));
             output.push_back(task);
           }
         }
@@ -276,13 +280,11 @@ void Filter::disableSafety() { _safety = false; }
 void Filter::includeUnknown() { _includeUnknown = true; }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Commands that write must not touch a task with an unknown status. Refusing it
-// here stops the command before it has changed any other task.
-void Filter::refuseUnknown(const Task& task) const {
+bool Filter::readOnlyCommand() const {
   for (const auto& a : Context::getContext().cli2._args)
-    if (a.hasTag("CMD") && !a.hasTag("READONLY"))
-      throw format("Task {1} has the unknown status '{2}', so it cannot be changed.",
-                   task.get("uuid"), task.get("status"));
+    if (a.hasTag("CMD") && !a.hasTag("READONLY")) return false;
+
+  return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
