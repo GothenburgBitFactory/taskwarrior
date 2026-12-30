@@ -311,7 +311,7 @@ void CLI2::handleArg0() {
   A2 a(raw, Lexer::Type::word);
   a.tag("BINARY");
 
-  std::string basename = "task";
+  std::string basename = raw;
   auto slash = raw.rfind('/');
   if (slash != std::string::npos) basename = raw.substr(slash + 1);
 
@@ -763,7 +763,7 @@ void CLI2::aliasExpansion() {
     std::string raw;
     for (const auto& i : _args) {
       raw = i.attribute("raw");
-      if (i.hasTag("TERMINATED")) {
+      if (i.hasTag("BINARY") || i.hasTag("TERMINATED")) {
         reconstructed.push_back(i);
       } else if (_aliases.find(raw) != _aliases.end()) {
         std::string lexeme;
@@ -785,7 +785,8 @@ void CLI2::aliasExpansion() {
     for (const auto& i : _original_args) {
       if (i.attribute("raw") == "--") terminated = true;
 
-      if (terminated) {
+      // The first original argument is the binary, which is never an alias.
+      if (terminated || reconstructedOriginals.empty()) {
         reconstructedOriginals.push_back(i);
       } else if (_aliases.find(i.attribute("raw")) != _aliases.end()) {
         std::string lexeme;
@@ -998,6 +999,9 @@ void CLI2::parenthesizeOriginalFilter() {
 // an inexact match for a command, then it is not a command.
 bool CLI2::findCommand() {
   for (auto& a : _args) {
+    // The name of the binary is not a command, even if it matches one.
+    if (a.hasTag("BINARY")) continue;
+
     std::string raw = a.attribute("raw");
     std::string canonical;
 
