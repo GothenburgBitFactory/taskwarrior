@@ -411,6 +411,9 @@ provided for exceptional circumstances.  Use carefully. Is affected by the conte
 Imports tasks in the JSON format.  Can be used to add new tasks, or update
 existing ones.  Tasks are identified by their UUID.
 
+A new task with a status that Taskwarrior does not know is added unchanged, and
+left out of reports.  Such a task is never used to update an existing one.
+
 If no file or "-" is specified, import tasks from STDIN.
 
 Setting rc.recurrence.confirmation to an appropriate level is recommended

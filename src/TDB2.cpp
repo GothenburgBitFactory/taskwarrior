@@ -116,6 +116,30 @@ void TDB2::add(Task& task) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Add a task with an unknown status to the replica, as it is. Another application
+// defines what it means, so nothing is validated, derived or given a default.
+void TDB2::add_unknown(Task& task) {
+  rust::Vec<tc::Operation> ops;
+  maybe_add_undo_point(ops);
+
+  auto uuid = task.get("uuid");
+  changes[uuid] = task;
+
+  // run hooks for this new task
+  Context::getContext().hooks.onAdd(task);
+
+  // `tc::Task` would update `modified`, and cannot set an unknown status.
+  auto tctask = tc::create_task(tc::uuid_from_string(uuid), ops);
+  for (auto& attr : task.all()) {
+    // TaskChampion does not store uuid or id in the task data
+    if (attr != "uuid" && attr != "id") tctask->update(attr, task.get(attr), ops);
+  }
+  replica()->commit_operations(std::move(ops));
+
+  invalidate_cached_info();
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Modify the task in storage to match the given task.
 //
 // Note that there are a few race conditions to consider here.  Taskwarrior

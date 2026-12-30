@@ -174,6 +174,7 @@ class Task {
   void validate_add();
   void checkIterative(const Task& before) const;
   void validate(bool applyDefault = true);
+  void validate_uuid();
 
   float urgency_c() const;
   float urgency();
