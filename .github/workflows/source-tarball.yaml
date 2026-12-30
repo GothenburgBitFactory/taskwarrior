@@ -25,9 +25,6 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install uuid-dev
-        run: sudo apt-get update -y && sudo apt-get install -y uuid-dev
-
       - name: Build the tarball
         run: |
           set -eu

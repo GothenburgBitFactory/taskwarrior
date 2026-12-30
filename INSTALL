@@ -15,9 +15,6 @@ You will need a C++ compiler that supports full C++17, which includes:
   - gcc 7.1   (released 2017-05-02)
   - clang 5.0 (released 2017-09-07)
 
-You will need the following libraries:
-  - libuuid (not needed for OSX)
-
 You will need a Rust toolchain of the Minimum Supported Rust Version (MSRV):
   - rust 1.88.0
 

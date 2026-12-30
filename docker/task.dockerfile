@@ -10,8 +10,7 @@ RUN apt-get update && \
             cmake \
             curl \
             git \
-            libgnutls28-dev \
-            uuid-dev
+            libgnutls28-dev
 
 # Setup language environment
 ENV LC_ALL=en_US.UTF-8

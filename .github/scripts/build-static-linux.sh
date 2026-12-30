@@ -25,7 +25,7 @@ BUILD=${BUILD:-build-static-linux}
 PREFIX=/usr/local
 
 if command -v apk >/dev/null 2>&1; then
-  apk add --no-cache build-base cmake git ninja util-linux-dev util-linux-static
+  apk add --no-cache build-base cmake git ninja
   # The checkout is owned by a different uid than the container's root.
   git config --global --add safe.directory '*'
 fi
@@ -50,9 +50,6 @@ find_lib() {
   esac
 }
 
-# find_library() would pick libuuid.so, which cannot be linked into a static binary.
-UUID_A=$(find_lib libuuid.a)
-
 # On musl, Rust's standard library asks the final linker for a static `-lunwind`.
 # When rustc links an executable itself it finds that in its toolchain, but here
 # the final link is done by g++, which cannot see it (and glibc targets ask for the
@@ -66,8 +63,7 @@ done
 cmake -S . -B "$BUILD" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-  -DCMAKE_EXE_LINKER_FLAGS="-static -L$SHIM" \
-  -DUUID_LIBRARY="$UUID_A"
+  -DCMAKE_EXE_LINKER_FLAGS="-static -L$SHIM"
 cmake --build "$BUILD" --target task_executable
 
 VERSION=$("$BUILD/src/task" --version)

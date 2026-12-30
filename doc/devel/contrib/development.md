@@ -31,7 +31,6 @@ The rest of this page is about setting things up on your own machine.
 
  * CMake 3.22 or later
  * gcc 7.0 or later, clang 6.0 or later, or a compiler with full C++17 support
- * libuuid (if not on macOS)
  * Rust 1.64.0 or higher (hint: use https://rustup.rs/ instead of using your system's package manager)
 
 ## Install Optional Dependencies:
