@@ -60,6 +60,19 @@ class TestHooksOnModify(TestCase):
         self.assertIn("Description   foo", out)
         self.assertIn("Tags          tag", out)
 
+    def test_onmodify_keeps_numeric_uda(self):
+        """on-modify-accept - a numeric UDA keeps its value and its urgency."""
+        self.t.config("uda.size.type", "numeric")
+        self.t.config("urgency.uda.size.5.coefficient", "10")
+        self.t.hooks.add_default("on-modify-accept", log=True)
+
+        self.t("add foo size:5")
+        self.t("1 modify +tag")
+
+        code, out, err = self.t("1 export")
+        self.assertIn('"size":5,', out)
+        self.assertIn('"urgency":10.8', out)
+
     def test_onmodify_builtin_reject(self):
         """on-modify-reject - a well-behaved, failing, on-modify hook."""
         hookname = "on-modify-reject"

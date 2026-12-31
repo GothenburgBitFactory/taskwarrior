@@ -342,6 +342,34 @@ class TestImportWithoutISO(TestCase):
         self.assertIn("2015-10-18T14:42:00\n", out)
 
 
+class TestImportNumbers(TestCase):
+    def setUp(self):
+        self.t = Task()
+        self.t.config("uda.size.type", "numeric")
+        self.t.config("uda.ticket.type", "string")
+
+    def test_import_keeps_numbers(self):
+        """3306: Numbers are imported without additional zeros"""
+        for value in ("5", "100", "0", "-20", "43.21", "0.5", "12345.67", "1187962"):
+            self.t("import", input='{"description":"foo","size":%s}' % value)
+            code, out, err = self.t("+LATEST export")
+            self.assertIn('"size":%s,' % value, out)
+
+    def test_import_number_for_other_attributes(self):
+        """A number is imported without additional zeros into a string or an orphan"""
+        self.t("import", input='{"description":"foo","ticket":120,"orphan":30}')
+        code, out, err = self.t("1 export")
+        self.assertIn('"ticket":"120"', out)
+        self.assertIn('"orphan":"30"', out)
+
+    def test_import_of_export_changes_nothing(self):
+        """An exported numeric UDA is the same when it is imported again"""
+        self.t("add foo size:5")
+        code, out, err = self.t("export")
+        code, out, err = self.t("import", input=out)
+        self.assertIn(" skip ", out)
+
+
 class TestBug1441(TestCase):
     def setUp(self):
         self.t = Task()

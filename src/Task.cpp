@@ -573,6 +573,21 @@ void Task::parse(const std::string& input) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The text of a JSON value, as it would be typed. JSON numbers dump as "5.000000", so drop the
+// zeros at the end.
+static std::string textFromJSON(json::value* value) {
+  auto text = value->dump();
+  Lexer::dequote(text);
+
+  if (value->type() == json::j_number && text.find('.') != std::string::npos) {
+    text.erase(text.find_last_not_of('0') + 1);
+    if (text.back() == '.') text.pop_back();
+  }
+
+  return text;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Note that all fields undergo encode/decode.
 void Task::parseJSON(const std::string& line) {
   // Parse the whole thing.
@@ -665,16 +680,12 @@ void Task::parseJSON(const json::object* root_obj) {
 
       // Strings are decoded.
       else if (type == "string") {
-        auto text = i.second->dump();
-        Lexer::dequote(text);
-        set(i.first, json::decode(text));
+        set(i.first, json::decode(textFromJSON(i.second)));
       }
 
       // Other types are simply added.
       else {
-        auto text = i.second->dump();
-        Lexer::dequote(text);
-        set(i.first, text);
+        set(i.first, textFromJSON(i.second));
       }
     }
 
@@ -740,9 +751,7 @@ void Task::parseJSON(const json::object* root_obj) {
                 << "' --> preserved\n";
         Context::getContext().debug(message.str());
 #endif
-        auto text = i.second->dump();
-        Lexer::dequote(text);
-        set(i.first, json::decode(text));
+        set(i.first, json::decode(textFromJSON(i.second)));
       }
     }
   }
