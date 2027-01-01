@@ -389,6 +389,8 @@ void CLI2::lexArguments() {
       if (Lexer::readWord(quote + escaped + quote, quote, cursor, word)) {
         Lexer::dequote(word);
         A2 unknown(word, Lexer::Type::word);
+        unknown.attribute("original", _original_args[i].attribute("raw"));
+        if (terminated) unknown.tag("TERMINATED");
         if (lex.wasQuoted(_original_args[i].attribute("raw"))) unknown.tag("QUOTED");
 
         if (_original_args[i].hasTag("ORIGINAL")) unknown.tag("ORIGINAL");
@@ -474,6 +476,7 @@ void CLI2::analyze() {
 
   // Determine arg types: FILTER, MODIFICATION, MISCELLANEOUS.
   categorizeArgs();
+  findMultilineModifications();
   parenthesizeOriginalFilter();
 
   // Cache frequently looked up items
@@ -930,6 +933,48 @@ void CLI2::categorizeArgs() {
 
   if (changes && Context::getContext().config.getInteger("debug.parser") >= 2)
     Context::getContext().debug(dump("CLI2::analyze categorizeArgs"));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// A value with a line break but no other white space is not recognized as quoted
+// by ::lexArguments, which leaves the whole argument as a word. As a modification
+// of a string UDA, it is a pair:
+//
+//    task 1 modify notes:'one
+//    two'
+//
+// Filters are left alone, because there a line break separates terms.
+void CLI2::findMultilineModifications() {
+  bool changes = false;
+  for (auto& a : _args) {
+    if (a._lextype != Lexer::Type::word || !a.hasTag("MODIFICATION") || a.hasTag("TERMINATED"))
+      continue;
+
+    std::string original = a.attribute("original");
+    if (original.find('\n') == std::string::npos) continue;
+
+    std::string lexeme;
+    Lexer::Type type;
+    Lexer lex(original);
+    if (!lex.token(lexeme, type) || type != Lexer::Type::pair) continue;
+
+    A2 pair(original, Lexer::Type::pair);
+    std::string canonical;
+    if (!canonicalize(canonical, "attribute", pair.attribute("name"))) continue;
+
+    auto column = Context::getContext().columns.find(canonical);
+    if (column == Context::getContext().columns.end() || !column->second->is_uda() ||
+        column->second->type() != "string")
+      continue;
+
+    pair.attribute("canonical", canonical);
+    pair._tags = a._tags;
+    a = pair;
+    changes = true;
+  }
+
+  if (changes && Context::getContext().config.getInteger("debug.parser") >= 2)
+    Context::getContext().debug(dump("CLI2::analyze findMultilineModifications"));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
