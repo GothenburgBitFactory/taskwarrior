@@ -93,18 +93,11 @@ def wait_condition(cond, timeout=10, sleeptime=0.01):
     return val
 
 
-def wait_process(pid, timeout=None):
-    """Wait for process to finish"""
+def wait_process(thread, timeout=None):
+    """Wait for process to finish, which ends the thread reading its output"""
 
     def process():
-        try:
-            os.kill(pid, 0)
-        except OSError:
-            # Process is dead
-            return True
-        else:
-            # Process is still ticking
-            return None
+        return None if thread.is_alive() else True
 
     return wait_condition(process, timeout)
 
@@ -145,6 +138,9 @@ def _queue_output(arguments, pidq, outputq):
 
     if sys.version_info > (3,):
         out, err = out.decode("utf-8"), err.decode("utf-8")
+
+    # Windows uses CRLF line endings
+    out, err = out.replace("\r\n", "\n"), err.replace("\r\n", "\n")
 
     # Give the output back to the caller
     outputq.put((out, err, proc.returncode))
@@ -193,7 +189,7 @@ def _get_output(arguments, timeout=None):
         return _retrieve_output(t, output_timeout, outputq, "TaskWarrior to start")
 
     # Wait for process to finish (normal execution)
-    state = wait_process(pid, timeout)
+    state = wait_process(t, timeout)
 
     if state:
         # Process finished
@@ -202,8 +198,7 @@ def _get_output(arguments, timeout=None):
         )
 
     # If we reach this point we assume the process got stuck or timed out
-    for sig in (signal.SIGABRT, signal.SIGTERM, signal.SIGKILL):
-        # Start with lower signals and escalate if process ignores them
+    for _ in range(3):
         try:
             os.kill(pid, signal.SIGABRT)
         except OSError as e:
@@ -212,7 +207,7 @@ def _get_output(arguments, timeout=None):
                 raise
 
         # Wait for process to finish (should die/exit after signal)
-        state = wait_process(pid, timeout)
+        state = wait_process(t, timeout)
 
         if state:
             # Process finished

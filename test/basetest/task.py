@@ -71,6 +71,8 @@ class Task(object):
 
     def activate_hooks(self):
         """Enable self.hooks functionality and activate hooks on config"""
+        if os.name == "nt":
+            raise unittest.SkipTest("hook scripts do not run on Windows")
         self.config("hooks", "1")
         self.hooks = Hooks(self.datadir)
 

@@ -75,6 +75,8 @@ endforeach (test_FILE)
 
 # -- Python tests
 
+find_package (Python 3 COMPONENTS Interpreter)
+
 add_subdirectory(basetest)
 add_subdirectory(simpletap)
 
