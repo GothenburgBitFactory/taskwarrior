@@ -96,7 +96,8 @@ class TestBulk(TestCase):
         self.assertNotIn("Deleting task", out)
         # task timeout on input - exit by signal is negative in Python
         # Sometimes it just fails. Not sure why, but taskwarrior is behaving well.
-        self.assertTrue(code in [1, -signal.SIGABRT])
+        # On Windows, the exit code is the signal number itself.
+        self.assertTrue(code in [1, -signal.SIGABRT, signal.SIGABRT])
 
         # Delete task 1 'one'? (yes/no/all/quit) Deleting task 1 'one'.
         # Delete task 2 'two'? (yes/no/all/quit) Deleting task 2 'two'.
