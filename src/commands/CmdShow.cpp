@@ -43,8 +43,6 @@
 #define STRING_CMD_SHOW_CONFIG_ERROR \
   "Configuration error: {1} contains an unrecognized value '{2}'."
 
-extern std::string configurationDefaults;
-
 ////////////////////////////////////////////////////////////////////////////////
 // urgency.uda.<name>.* is only meaningful when <name> is a defined UDA.
 static bool isUdaUrgency(const std::string& name) {
@@ -272,7 +270,7 @@ int CmdShow::execute(std::string& output) {
   // Find all the values that match the defaults, for highlighting.
   std::vector<std::string> default_values;
   Configuration default_config;
-  default_config.parse(configurationDefaults, 0, rcSearchPaths());
+  parseConfigurationDefaults(default_config);
 
   for (auto& i : Context::getContext().config)
     if (i.second != default_config.get(i.first)) default_values.push_back(i.first);

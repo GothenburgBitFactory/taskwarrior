@@ -69,7 +69,7 @@ sudo tar -xzf task-X.Y.Z-linux-x86_64-static.tar.gz -C /usr/local --strip-compon
 
 Make sure `~/.local/bin` is in your `PATH`, and `~/.local/share/man` in your `MANPATH` if `man task` does not find the manual.
 Taskwarrior finds its theme and holiday files relative to the executable, so any prefix works as long as `bin/task` and `share/doc/task/rc` keep their places relative to each other.
-The executable on its own, copied somewhere else, does not run, because it needs `default.theme`.
+The executable on its own, copied somewhere else, also runs, but only finds the default theme, which is built in.
 
 To verify the download, run `sha256sum -c` on the `.sha256` file next to it.
 To uninstall, delete the files listed by `tar -tzf`, without the leading directory name.
