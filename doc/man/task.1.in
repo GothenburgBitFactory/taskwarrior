@@ -882,9 +882,10 @@ one of due, scheduled or wait. See
 
 .TP
 .B iter_type:fixed|fixed+|chained
-How the next date of an iterative task is chosen: the next interval from the
-original due date, the next interval on or after now, or the next interval from
-completion. See
+The fixed and fixed+ types use the current value of the highest priority date
+(due, then scheduled, then wait). Editing that date can change subsequent
+iterations. The fixed+ type skips missed intervals. The chained type uses
+the completion time. See
 .BR task-iterative (5).
 
 .TP
