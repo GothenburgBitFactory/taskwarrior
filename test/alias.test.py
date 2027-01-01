@@ -28,7 +28,6 @@
 import sys
 import os
 import unittest
-from datetime import datetime
 
 # Ensure python finds the local simpletap module
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -204,10 +203,10 @@ class Test1445(TestCase):
 
     def test_alias_single_word(self):
         """1445: Verify single-word aliases"""
-        self.t.config("alias.when", "execute date")
+        self.t.config("alias.when", "execute echo hello")
         code, out, err = self.t("when")
         self.assertEqual(0, code, "Exit code was non-zero ({0})".format(code))
-        self.assertIn(str(datetime.now().year), out)
+        self.assertIn("hello", out)
 
     def test_alias_multi_word(self):
         """1445: Verify multi-word aliases"""
