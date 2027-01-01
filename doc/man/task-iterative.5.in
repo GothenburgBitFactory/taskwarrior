@@ -48,14 +48,15 @@ iterative.
 
 .TP
 .B fixed
-The next due date is the next interval from when the task was originally due.
+The next interval is calculated from the current due date (see DATES below).
 If rent is due on the 20th of the month, the next due date is the 20th of the
 next month, whether it was paid on the 15th, the 20th or the 25th.
 
 .TP
 .B fixed+
-The next due date is the next interval from when the task was originally due,
-on or after now. Missed intervals are skipped. If the garbage bins go out every
+Like fixed, but skips missed intervals. The next occurrence must be later
+than both the current due date and the time of completion.
+If the garbage bins go out every
 week but two weeks were missed while on vacation, they do not need to go out
 several days in a row to catch up.
 
@@ -149,11 +150,23 @@ are all moved forward by the same amount of time, if they are set. That amount
 is calculated for the highest priority date and the other dates
 are moved forward by the same amount. This preserves the spacing between them.
 
-The priority is due > scheduled > wait.
+The priority is due > scheduled > wait. If due is absent, fixed and fixed+
+use scheduled, or wait if scheduled is also absent.
 
 The until date applies to a single task, not the series. To end a series on a
 date, use an until phrase such as "every day until March 6th, 2027", or an
 RRULE with UNTIL.
+
+.SS Editing a date
+When you complete a fixed or fixed+ task, the schedule uses the current
+value of the highest priority date, including any edits. For example, if
+you change the due time of a daily fixed task from 09:00 to 09:30, the next
+task is also due at 09:30.
+
+With fixed+, an edit can also change which intervals are skipped. Suppose
+a daily task was due yesterday at 09:00 and you complete it today at 09:15.
+The next task is due tomorrow at 09:00. If you first change yesterday's due
+time to 09:30, the next task is due today at 09:30 instead.
 
 .SH SERIES POSITION
 Each task in a series has a read-only iter_count attribute holding its position
