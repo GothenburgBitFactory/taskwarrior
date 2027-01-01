@@ -1,5 +1,32 @@
 # Developing Taskwarrior
 
+## Develop in Your Browser with GitHub Codespaces
+
+If you just want to try a small change, you don't need to install anything.
+The repository has a [dev container](https://containers.dev/) with CMake, a C++ compiler, Rust and the other dependencies already set up.
+
+1. Fork the repository on GitHub.
+2. On your fork, click **Code**, open the **Codespaces** tab and click **Create codespace on develop**.
+   The first start takes a few minutes while the container is built. You then get VS Code in your browser.
+3. Edit the code. Most of the C++ code is in `src/`.
+4. Build and run your version in the terminal at the bottom:
+   ```sh
+   git submodule update --init
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+   cmake --build build -j 2
+   ./build/src/task --version
+   ```
+5. Run the tests:
+   ```sh
+   cmake --build build --target test_runner -j 2
+   ctest --test-dir build -j 2 --output-on-failure
+   ```
+
+Codespaces are free up to a monthly limit, so stop yours when you are done.
+The same container also works locally with Docker and the VS Code [Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers) extension.
+
+The rest of this page is about setting things up on your own machine.
+
 ## Satisfy the Requirements:
 
  * CMake 3.22 or later
