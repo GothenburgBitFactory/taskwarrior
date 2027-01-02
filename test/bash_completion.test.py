@@ -27,6 +27,7 @@
 
 import sys
 import os
+import shutil
 import unittest
 from contextlib import contextmanager
 
@@ -44,7 +45,7 @@ def tasksh(t):
     cmd_backup = t._command
 
     # Use "bash task.sh task" as command
-    t._command = ["bash", t.tasksh_script, t._command[0]]
+    t._command = [shutil.which("bash"), t.tasksh_script, t._command[0]]
     yield
 
     # Restore the default "task" command
