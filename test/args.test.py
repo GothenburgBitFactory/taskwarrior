@@ -33,6 +33,7 @@ import unittest
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from basetest import Task, TestCase
+from basetest.utils import task_binary_location, which
 
 
 class TestArgs(TestCase):
@@ -97,6 +98,49 @@ class TestIDPosition(TestCase):
         """Test id before write command"""
         code, out, err = self.t("2 done")
         self.assertIn("Completed task 2", out)
+
+
+class TestProgramName(TestCase):
+    """The name of the program, as found through PATH, is not an argument"""
+
+    def task_in_path(self, name):
+        """A Task that is called by just this name"""
+        t = Task(taskw=name)
+        binary = os.path.abspath(which(task_binary_location()))
+        os.symlink(binary, os.path.join(t.datadir, name))
+        t.env["PATH"] = t.datadir + os.pathsep + t.env["PATH"]
+        return t
+
+    def test_report_named_like_program(self):
+        """2015: Reports 'tasks' and 'task' do not hide the other commands"""
+        t = self.task_in_path("task")
+        t("add project:home foo")
+        for name in ("tasks", "task"):
+            t.config("report.{0}.columns".format(name), "description")
+
+            code, out, err = t("projects")
+            self.assertIn("home", out)
+            code, out, err = t(name)
+            self.assertIn("foo", out)
+
+    def test_alias_named_like_program(self):
+        """An alias 'task' is not applied to the program name"""
+        t = self.task_in_path("task")
+        t("add project:home foo")
+        t.config("alias.task", "list")
+
+        code, out, err = t("projects")
+        self.assertIn("home", out)
+        code, out, err = t("task")
+        self.assertIn("foo", out)
+        code, out, err = t("_get tw.args")
+        self.assertEqual("task _get tw.args\n", out)
+
+    def test_calendar_links(self):
+        """Links named 'cal' and 'calendar' show the calendar"""
+        for name in ("cal", "calendar"):
+            code, out, err = self.task_in_path(name)("rc.weekstart:Monday")
+            self.assertIn("Mo Tu We Th Fr Sa Su", out)
 
 
 if __name__ == "__main__":
