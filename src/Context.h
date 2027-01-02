@@ -46,6 +46,9 @@ class CurrentTask;
 // Directories searched for files named by 'include' entries in configuration files.
 std::vector<std::string> rcSearchPaths();
 
+// Sets the default configuration, including default.theme.
+void parseConfigurationDefaults(Configuration&, const std::vector<std::string>& = rcSearchPaths());
+
 class Context {
  public:
   Context() = default;  // Default constructor

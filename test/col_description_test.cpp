@@ -38,8 +38,6 @@
 #include <ctime>
 #include <memory>
 
-extern std::string configurationDefaults;
-
 namespace {
 struct AnnotationCase {
   std::string name;
@@ -112,7 +110,7 @@ int TEST_NAME(int, char**) {
   unsetenv("TASKRC");
   setenv("TZ", "UTC", 1);
   tzset();
-  context.config.parse(configurationDefaults, 0, {TASK_RCDIR});
+  parseConfigurationDefaults(context.config);
   context.config.set("dateformat", "Y-M-D");
   context.config.set("hyphenate", false);
 

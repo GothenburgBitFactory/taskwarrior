@@ -30,6 +30,12 @@ add_library (task STATIC CLI2.cpp
                   util.cpp)
 target_link_libraries(task taskchampion-cpp)
 
+# Build default.theme into the library, for when the file is not installed.
+set_property (DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/doc/rc/default.theme)
+file (READ ${CMAKE_SOURCE_DIR}/doc/rc/default.theme DEFAULT_THEME)
+configure_file (default.theme.h.in default.theme.h @ONLY)
+target_include_directories (task PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+
 add_library (libshared STATIC libshared/src/Color.cpp
                        libshared/src/Configuration.cpp
                        libshared/src/Datetime.cpp

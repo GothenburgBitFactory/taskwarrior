@@ -40,7 +40,6 @@
 #include <iostream>
 
 Context context;
-extern std::string configurationDefaults;
 
 ////////////////////////////////////////////////////////////////////////////////
 int TEST_NAME(int, char**) {
@@ -56,7 +55,7 @@ int TEST_NAME(int, char**) {
 
   try {
     // Set up configuration.
-    context.config.parse(configurationDefaults, 0, {TASK_RCDIR});
+    parseConfigurationDefaults(context.config);
     context.config.set("fontunderline", true);
     context.config.set("tag.indicator", "+");
     context.config.set("dependency.indicator", "D");

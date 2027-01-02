@@ -35,6 +35,7 @@
 #include <Variant.h>
 #include <Version.h>
 #include <assert.h>
+#include <default.theme.h>
 #include <format.h>
 #include <recur.h>
 #include <rules.h>
@@ -74,7 +75,7 @@
 // This string is parsed and used as default values for configuration.
 // Note: New configuration options should be added to the vim syntax file in
 // scripts/vim/syntax/taskrc.vim
-std::string configurationDefaults =
+static const std::string configurationDefaults =
     "# Taskwarrior program configuration file.\n"
     "# For more documentation, see https://taskwarrior.org or try 'man task', 'man task-color',\n"
     "# 'man task-sync' or 'man taskrc'\n"
@@ -209,12 +210,7 @@ std::string configurationDefaults =
     "\n"
     "# Color controls.\n"
     "color=1                                        # Enable color\n"
-#ifdef TASK_TEST_RCDIR
-    "include " TASK_TEST_RCDIR
-    "/default.theme\n"
-#else
     "include default.theme\n"
-#endif
     "\n"
     "# Here is the rule precedence order, highest to lowest.\n"
     "# Note that these are just the color rule names, without the leading 'color.'\n"
@@ -436,8 +432,14 @@ std::string configurationDefaults =
 // <prefix>/share/doc/task/rc), so that an install tree unpacked somewhere other
 // than the prefix it was built for, such as a release tarball extracted under
 // $HOME/.local, still finds its themes.
+//
+// Debug builds search the source directory first, as they are usually not installed.
 std::vector<std::string> rcSearchPaths() {
+#ifdef TASK_TEST_RCDIR
+  std::vector<std::string> paths{TASK_TEST_RCDIR, TASK_RCDIR};
+#else
   std::vector<std::string> paths{TASK_RCDIR};
+#endif
 
 #ifdef __linux__
   char exe[PATH_MAX];
@@ -456,6 +458,22 @@ std::vector<std::string> rcSearchPaths() {
 #endif
 
   return paths;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The defaults include default.theme. Some packages and containers leave that file out, so if it is
+// in none of the searched directories, use the copy built into the executable.
+void parseConfigurationDefaults(Configuration& config,
+                                const std::vector<std::string>& searchPaths) {
+  const std::string theme = "default.theme";
+  bool found = Path(theme).exists() ||
+               std::any_of(searchPaths.begin(), searchPaths.end(), [&](const std::string& path) {
+                 return Path(path + '/' + theme).exists();
+               });
+
+  config.parse(found ? configurationDefaults
+                     : str_replace(configurationDefaults, "include " + theme + '\n', defaultTheme),
+               1, searchPaths);
 }
 
 // Supported modifiers, synonyms on the same line.
@@ -551,7 +569,7 @@ int Context::initialize(int argc, const char** argv) {
     // Artificial scope for timing purposes.
     {
       Timer timer;
-      config.parse(configurationDefaults, 1, searchPaths);
+      parseConfigurationDefaults(config, searchPaths);
 #ifdef HAIKU
       if (!haiku_task_dir.empty()) config.set("data.location", haiku_task_dir + "/data");
 #endif
@@ -1217,7 +1235,7 @@ void Context::createDefaultConfig() {
              << "\n#data.location=~/.local/share/task\n"
              << "#hooks.location=~/.config/task/hooks\n"
              << "\n# Color theme (uncomment one to use)\n"
-             << "include default.theme\n"
+             << "#include default.theme\n"
              << "#include light-16.theme\n"
              << "#include light-256.theme\n"
              << "#include bubblegum-256.theme\n"
