@@ -28,11 +28,13 @@
 // cmake.h include header must come first
 
 #include <tempdir.h>
+#include <unistd.h>
 
 #include <filesystem>
+#include <string>
 
 TempDir::TempDir() {
-  path = std::filesystem::temp_directory_path() / "taskwarrior_test";
+  path = std::filesystem::temp_directory_path() / ("taskwarrior_test_" + std::to_string(getpid()));
   if (std::filesystem::exists(path)) {
     std::filesystem::remove_all(path);
   }

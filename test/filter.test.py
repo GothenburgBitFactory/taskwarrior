@@ -359,9 +359,8 @@ class TestFilterDue(TestCase):
 
         just = datetime.datetime.now() + datetime.timedelta(days=3)
         almost = datetime.datetime.now() + datetime.timedelta(days=5)
-        # NOTE: %-m and %-d are unix only
-        self.just = just.strftime("%-m/%-d/%Y")
-        self.almost = almost.strftime("%-m/%-d/%Y")
+        self.just = f"{just.month}/{just.day}/{just.year}"
+        self.almost = f"{almost.month}/{almost.day}/{almost.year}"
 
     def test_due_filter(self):
         """due tasks filtered correctly"""

@@ -78,6 +78,7 @@ class Test2624(TestCase):
         self.t.env["TW_TEST_BAR"] = "baz"
         self.t.env["TW_TEST_SPACE"] = os.path.join(self.t.datadir, "dir with space")
         self.t.env["HOME"] = os.path.join(self.t.datadir, "fakehome")
+        self.t.env["USERPROFILE"] = self.t.env["HOME"]
         self.t.env.pop("TW_TEST_UNSET", None)
 
     def test_expand_override_values(self):

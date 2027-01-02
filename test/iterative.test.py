@@ -291,6 +291,7 @@ class TestIterativeTasks(TestCase):
         task = json.loads(self.t("export")[1])[0]
         self.assertEqual(task["iter_type"], "fixed+")
 
+    @unittest.skipIf(os.name == "nt", "the editor is a shell script")
     def test_edit_changes_iter_properties(self):
         """`task edit` shows and parses `iter` and `iter_type`."""
         self.t("add iter:weekly iter_type:fixed due:tomorrow 'rent'")
@@ -304,6 +305,7 @@ class TestIterativeTasks(TestCase):
         self.assertEqual(task["iter"], "daily")
         self.assertEqual(task["iter_type"], "chained")
 
+    @unittest.skipIf(os.name == "nt", "the editor is a shell script")
     def test_edit_rejects_iterative_inconsistencies(self):
         """`task edit` applies the same iterative checks as `modify`."""
         self.t("add iter:weekly iter_type:fixed due:tomorrow 'rent'")

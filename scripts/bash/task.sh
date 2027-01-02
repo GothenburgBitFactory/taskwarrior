@@ -95,8 +95,8 @@ _task()
 #   echo "prev2='$prev2'"
 
     abbrev_min=$("$taskbin" $taskcommand show | grep "abbreviation.minimum" | awk {'print  $2'})
-    commands_aliases=$(echo $("$taskbin" $taskcommand _commands; "$taskbin" $taskcommand _aliases) | tr " " "\n"|sort|tr "\n" " ")
-    opts="$commands_aliases $("$taskbin" $taskcommand _columns)"
+    commands_aliases=$(echo $("$taskbin" $taskcommand _commands; "$taskbin" $taskcommand _aliases) | tr -d "\r"|tr " " "\n"|sort|tr "\n" " ")
+    opts="$commands_aliases $("$taskbin" $taskcommand _columns | tr -d "\r")"
 
     case "${prev}" in
         $_task_context_alias|cont|conte|contex|context)

@@ -27,14 +27,13 @@
 
 import sys
 import os
-import tempfile
 import unittest
 
 # Ensure python finds the local simpletap module
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from basetest import Task, TestCase
-from basetest.utils import UUID_REGEXP
+from basetest.utils import UUID_REGEXP, mkstemp
 
 
 class TestIDs(TestCase):
@@ -126,13 +125,11 @@ class TestIDRangeParsing(TestCase):
 
     def generate_tasks(self, n):
         """Generates n tasks for testing purposes"""
-        with tempfile.NamedTemporaryFile(mode="w") as f:
-            f.write(
-                "\n".join([f'{{"description": "test task {i+1}"}}' for i in range(n)])
-            )
-            f.flush()
-            # use a long timeout here, because import is quite slow
-            code, out, err = self.t(f"import {f.name}", timeout=600)
+        filename = mkstemp(
+            "\n".join([f'{{"description": "test task {i+1}"}}' for i in range(n)])
+        )
+        # use a long timeout here, because import is quite slow
+        code, out, err = self.t(f"import {filename}", timeout=600)
 
     def test_single_digit_range(self):
         """Test that parsing single digit ID range works"""
