@@ -269,9 +269,10 @@ double Task::get_double(const std::string& name) const {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// On Windows, strtoul returns a 32-bit, strtoll allows for 64-bit.
 time_t Task::get_date(const std::string& name) const {
   auto i = data.find(name);
-  if (i != data.end()) return (time_t)strtoul(i->second.c_str(), nullptr, 10);
+  if (i != data.end()) return (time_t)strtoll(i->second.c_str(), nullptr, 10);
 
   return 0;
 }
