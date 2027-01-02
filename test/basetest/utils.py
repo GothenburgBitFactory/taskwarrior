@@ -107,10 +107,10 @@ def _queue_output(arguments, pidq, outputq):
     This function is meant to be executed in a thread as it may block
     """
     kwargs = arguments["process"]
-    input_data = arguments["input"].encode("utf-8") if arguments["input"] else None
+    input_data = arguments["input"] or None
 
     try:
-        proc = Popen(**kwargs)
+        proc = Popen(**kwargs, encoding="utf-8")
     except OSError as e:
         # pid None is read by the main thread as a crash of the process
         pidq.put(None)
@@ -135,12 +135,6 @@ def _queue_output(arguments, pidq, outputq):
 
     # Send input and wait for finish
     out, err = proc.communicate(input_data)
-
-    if sys.version_info > (3,):
-        out, err = out.decode("utf-8"), err.decode("utf-8")
-
-    # Windows uses CRLF line endings
-    out, err = out.replace("\r\n", "\n"), err.replace("\r\n", "\n")
 
     # Give the output back to the caller
     outputq.put((out, err, proc.returncode))
